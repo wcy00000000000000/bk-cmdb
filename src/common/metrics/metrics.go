@@ -248,7 +248,7 @@ func getOrigin(header http.Header) string {
 		return "webserver"
 	}
 
-	if httpheader.GetBkJWT(header) != "" {
+	if httpheader.IsFromApiGW(header) {
 		return "api-gateway"
 	}
 

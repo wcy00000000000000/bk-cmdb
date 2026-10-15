@@ -100,7 +100,7 @@ func handleAuthedReq(c *gin.Context, config options.Config, path1 string, disc d
 	bkToken, _ := session.Get(common.HTTPCookieBKToken).(string)
 	bkTicket, _ := session.Get(common.HTTPCookieBKTicket).(string)
 	language := webCommon.GetLanguageByHTTPRequest(c)
-	httpheader.AddUser(c.Request.Header, userName)
+	httpheader.SetUser(c.Request.Header, userName)
 	httpheader.AddLanguage(c.Request.Header, language)
 	httpheader.SetTenantID(c.Request.Header, tenantID)
 	httpheader.SetUserToken(c.Request.Header, bkToken)

@@ -236,6 +236,14 @@ stages:
         category_names:
           - "Official"
           - "ConfigManagement"
+    # 环境插件配置
+    plugin_configs:
+      - type: bk-header-rewrite
+        yaml: |-
+          set:
+            - key: X-Bkapi-From
+              value: 'apigw'
+          remove: []
 
 # 主动授权，网关主动给应用，添加访问网关所有资源的权限；
 # 用于命令 `grant_apigw_permissions`
