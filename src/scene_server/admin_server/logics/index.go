@@ -303,9 +303,11 @@ func (dt *dbTable) syncIndexesToDB(ctx context.Context, tableName string,
 		}
 
 	}
-	//  加入所有不规范索引的索引名字
+	// 只删除库里实际存在的不规范索引。不存在的名字不加入待删列表，避免无意义的 drop。
 	for _, indexName := range deprecatedTableIndexNames {
-		waitDelIdxNameMap[indexName] = struct{}{}
+		if _, exists := dbIdxNameMap[indexName]; exists {
+			waitDelIdxNameMap[indexName] = struct{}{}
+		}
 	}
 
 	for _, logicIndex := range logicIndexes {
@@ -342,11 +344,7 @@ func (dt *dbTable) syncIndexesToDB(ctx context.Context, tableName string,
 				continue
 			}
 
-			if err := dt.db.Table(tableName).CreateIndex(ctx, logicIndex); err != nil {
-				blog.Errorf("create table(%s) index(%s) error. err: %s, rid: %s",
-					tableName, logicIndex.Name, err.Error(), dt.rid)
-				return err
-			}
+			dt.createIndexes(ctx, tableName, []types.Index{logicIndex})
 		}
 	}
 
