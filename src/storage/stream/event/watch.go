@@ -56,7 +56,15 @@ func (e *Event) Watch(ctx context.Context, opts *types.WatchOptions) (*types.Wat
 				// if error is context cancelled, then loop watch will exit at the same time
 				return
 			}
-			blog.Fatalf("mongodb watch failed with conf: %+v, err: %v", *opts, err)
+			// resume token or start time is no longer usable, listen from now and drop the gap.
+			blog.Errorf("mongodb watch failed with conf: %+v, err: %v, retry watch from now", *opts, err)
+			stream, streamOptions, watchOpts, err = e.watchFromNow(ctx, pipeline, streamOptions, &opts.Options)
+			if err != nil {
+				if errors.Is(err, context.Canceled) {
+					return
+				}
+				blog.Fatalf("mongodb watch from now failed with conf: %+v, err: %v", *opts, err)
+			}
 		}
 
 		loopOpts := &loopWatchOpts{
@@ -168,6 +176,33 @@ func (e *Event) handleFatalError(ctx context.Context, sec uint32, pipeline mongo
 		Watch(ctx, pipeline, streamOptions)
 
 	return stream, streamOptions, opts, err
+}
+
+// watchFromNow clears the token and watches from the current time.
+func (e *Event) watchFromNow(ctx context.Context, pipeline mongo.Pipeline, streamOptions *options.ChangeStreamOptions,
+	opts *types.Options) (*mongo.ChangeStream, *options.ChangeStreamOptions, *types.Options, error) {
+
+	nowSec := uint32(time.Now().Unix())
+	streamOptions.StartAfter = nil
+	opts.StartAfterToken = nil
+	streamOptions.StartAtOperationTime = &primitive.Timestamp{T: nowSec, I: 0}
+	opts.StartAtTime = &types.TimeStamp{Sec: nowSec, Nano: 0}
+
+	blog.InfoJSON("start watch db %s from now with pipeline: %s, options: %s, stream options: %s", e.DBName, pipeline,
+		opts, streamOptions)
+
+	stream, streamOptions, opts, err := e.watch(ctx, pipeline, streamOptions, opts)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+
+	if opts.StartAtTime != nil && opts.StartAtTime.Sec == nowSec && opts.WatchFatalErrorCallback != nil {
+		if cbErr := opts.WatchFatalErrorCallback(*opts.StartAtTime); cbErr != nil {
+			blog.Errorf("do watch fatal error callback for db %s failed, err: %v", e.DBName, cbErr)
+		}
+	}
+
+	return stream, streamOptions, opts, nil
 }
 
 type loopWatchOpts struct {
