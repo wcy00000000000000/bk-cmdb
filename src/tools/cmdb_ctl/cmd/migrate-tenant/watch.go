@@ -62,21 +62,7 @@ func (s *migrateTenantService) copyWatchInfo(kit *rest.Kit) error {
 		return err
 	}
 
-	if err = s.copyWatchToken(kit); err != nil {
-		return err
-	}
-
-	cond := mapstr.MapStr{"_id": s.dbUUID}
-	token := mapstr.MapStr{
-		"_id":                     s.dbUUID,
-		common.BKTokenField:       "",
-		common.BKStartAtTimeField: time.Now(),
-	}
-	if err = s.watchDB.sysDB.Table(common.BKTableNameWatchToken).Upsert(kit.Ctx, cond, token); err != nil {
-		return fmt.Errorf("insert db watch token info failed, err: %v", err)
-	}
-
-	return nil
+	return s.copyWatchToken(kit)
 }
 
 // inPlaceUpgradeWatchInfo in place upgrade watch related tables
@@ -121,17 +107,6 @@ func (s *migrateTenantService) inPlaceUpgradeWatchInfo(kit *rest.Kit, skipRemove
 	if err = s.copyWatchToken(kit); err != nil {
 		return err
 	}
-
-	cond := mapstr.MapStr{"_id": s.dbUUID}
-	token := mapstr.MapStr{
-		"_id":                     s.dbUUID,
-		common.BKTokenField:       "",
-		common.BKStartAtTimeField: time.Now(),
-	}
-	if err = s.watchDB.sysDB.Table(common.BKTableNameWatchToken).Upsert(kit.Ctx, cond, token); err != nil {
-		return fmt.Errorf("insert db watch token info failed, err: %v", err)
-	}
-
 	if err = s.watchDB.oldDB.DropTable(kit.Ctx, common.BKTableNameWatchToken); err != nil {
 		return fmt.Errorf("remove old watch token table failed, err: %v", err)
 	}
@@ -139,11 +114,12 @@ func (s *migrateTenantService) inPlaceUpgradeWatchInfo(kit *rest.Kit, skipRemove
 	return nil
 }
 
-// inPlaceUpgradeWatchToken copy watch token data from old db to new db
+// copyWatchToken copy watch token data from old db to new db
 func (s *migrateTenantService) copyWatchToken(kit *rest.Kit) error {
 	fmt.Println("=================================")
 	printInfo("start copy watch token data\n")
 
+	now := time.Now()
 	tokens := make([]mapstr.MapStr, 0)
 	if err := s.watchDB.oldDB.Table(common.BKTableNameWatchToken).Find(nil,
 		dbtypes.NewFindOpts().SetWithObjectID(true)).All(kit.Ctx, &tokens); err != nil {
@@ -160,7 +136,7 @@ func (s *migrateTenantService) copyWatchToken(kit *rest.Kit) error {
 			common.BKCursorField: token[common.BKCursorField],
 		}
 		if err := s.watchDB.newDB.Table(common.BKTableNameLastWatchEvent).Upsert(kit.Ctx, cond, lastEvent); err != nil {
-			return fmt.Errorf("insert id generators failed, err: %v", err)
+			return fmt.Errorf("insert last watch event failed, err: %v", err)
 		}
 
 		delete(token, common.BKFieldID)
@@ -168,6 +144,8 @@ func (s *migrateTenantService) copyWatchToken(kit *rest.Kit) error {
 		id = s.dbUUID + ":" + id
 		cond = mapstr.MapStr{"_id": id}
 		token["_id"] = id
+		token[common.BKTokenField] = ""
+		token[common.BKStartAtTimeField] = now
 		for key, value := range token {
 			if strings.HasPrefix(key, "cc_") {
 				token[strings.TrimPrefix(key, "cc_")] = value
@@ -175,9 +153,18 @@ func (s *migrateTenantService) copyWatchToken(kit *rest.Kit) error {
 			}
 		}
 		if err := s.watchDB.sysDB.Table(common.BKTableNameWatchToken).Upsert(kit.Ctx, cond, token); err != nil {
-			return fmt.Errorf("insert id generators failed, err: %v", err)
+			return fmt.Errorf("insert watch token failed, err: %v", err)
 		}
 	}
 
+	cond := mapstr.MapStr{"_id": s.dbUUID}
+	dbToken := mapstr.MapStr{
+		"_id":                     s.dbUUID,
+		common.BKTokenField:       "",
+		common.BKStartAtTimeField: now,
+	}
+	if err := s.watchDB.sysDB.Table(common.BKTableNameWatchToken).Upsert(kit.Ctx, cond, dbToken); err != nil {
+		return fmt.Errorf("insert db watch token info failed, err: %v", err)
+	}
 	return nil
 }

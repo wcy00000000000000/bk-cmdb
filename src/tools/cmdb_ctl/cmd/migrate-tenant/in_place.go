@@ -63,7 +63,7 @@ func (s *migrateTenantService) inPlaceUpgrade(kit *rest.Kit, skipRemoveSupplierA
 
 	// delete supplier account object attribute
 	objAttrCond := mapstr.MapStr{common.BKPropertyIDField: "bk_supplier_account"}
-	if err := s.newDB.Table(common.BKTableNameObjDes).Delete(kit.Ctx, objAttrCond); err != nil {
+	if err := s.newDB.Table(common.BKTableNameObjAttDes).Delete(kit.Ctx, objAttrCond); err != nil {
 		return fmt.Errorf("delete supplier account object attribute failed, err: %v", err)
 	}
 

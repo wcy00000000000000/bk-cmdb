@@ -20,6 +20,7 @@ package migratetenant
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"configcenter/src/common"
@@ -29,6 +30,7 @@ import (
 	"configcenter/src/common/metadata"
 	"configcenter/src/common/util"
 	"configcenter/src/scene_server/admin_server/logics"
+	"configcenter/src/scene_server/admin_server/upgrader"
 	"configcenter/src/storage/dal/mongo"
 	"configcenter/src/storage/dal/mongo/local"
 	"configcenter/src/storage/dal/mongo/sharding"
@@ -126,7 +128,8 @@ func newMigrateTenantService(kit *rest.Kit, oldConf, newConf, oldWatchConf, newW
 	if err != nil {
 		return nil, fmt.Errorf("get system version info failed, err: %v", err)
 	}
-	if util.GetStrByInterface(versionInfo["current_version"]) != "y3.14.202607141812" {
+	currentVersion := util.GetStrByInterface(versionInfo["current_version"])
+	if upgrader.VersionCmp(currentVersion, "y3.14.202607141812") < 0 || strings.HasPrefix(currentVersion, "y3.14.") {
 		return nil, fmt.Errorf("current version %v is not the last version of 3.14", versionInfo["current_version"])
 	}
 
