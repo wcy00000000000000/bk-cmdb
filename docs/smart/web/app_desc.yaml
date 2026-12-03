@@ -1,5 +1,5 @@
 specVersion: 3
-appVersion: "3.15.2-beta1"
+appVersion: "3.15.3-featue-iamv4-alpha1"
 app:
   bkAppCode: "bk_cmdb_saas"
   bkAppName: "蓝鲸配置平台"
