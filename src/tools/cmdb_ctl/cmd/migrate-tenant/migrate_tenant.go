@@ -129,7 +129,7 @@ func newMigrateTenantService(kit *rest.Kit, oldConf, newConf, oldWatchConf, newW
 		return nil, fmt.Errorf("get system version info failed, err: %v", err)
 	}
 	currentVersion := util.GetStrByInterface(versionInfo["current_version"])
-	if upgrader.VersionCmp(currentVersion, "y3.14.202607141812") < 0 || strings.HasPrefix(currentVersion, "y3.14.") {
+	if upgrader.VersionCmp(currentVersion, "y3.14.202607141812") < 0 || !strings.HasPrefix(currentVersion, "y3.14.") {
 		return nil, fmt.Errorf("current version %v is not the last version of 3.14", versionInfo["current_version"])
 	}
 
