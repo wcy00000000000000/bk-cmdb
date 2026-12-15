@@ -299,7 +299,7 @@ web:
     ## @param common.webServer.login.version bk-cmdb login mode
     ##
     login:
-      version: skip-login
+      version: opensource
     ## webserver common config changelogPath parameters
     ## @param common.webServer.changelogPath.ch the Chinese changelog storage path
     ## @param common.webServer.changelogPath.en the English changelog storage path

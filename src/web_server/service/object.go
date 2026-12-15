@@ -18,6 +18,7 @@ package service
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math/rand"
 	"mime/multipart"
@@ -168,6 +169,12 @@ func (s *Service) exportObj(c *gin.Context, cond *metadata.BatchExportObject, di
 	c.File(fileDir)
 }
 
+const (
+	maxImportZipCompressedSize = 20 * 1024 * 1024
+	maxImportZipEntries        = 1000
+	maxUncompressedFileSize    = 256 * 1024
+)
+
 // BatchImportObjectAnalysis batch analysis object and asstkind yaml
 func (s *Service) BatchImportObjectAnalysis(c *gin.Context) {
 	rid := httpheader.GetRid(c.Request.Header)
@@ -175,6 +182,7 @@ func (s *Service) BatchImportObjectAnalysis(c *gin.Context) {
 
 	language := webCommon.GetLanguageByHTTPRequest(c)
 	defErr := s.CCErr.CreateDefaultCCErrorIf(language)
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxImportZipCompressedSize)
 
 	params := c.PostForm("params")
 	cond := metadata.ZipFileAnalysis{}
@@ -190,6 +198,14 @@ func (s *Service) BatchImportObjectAnalysis(c *gin.Context) {
 
 	file, err := c.FormFile("file")
 	if err != nil {
+		var maxBytes *http.MaxBytesError
+		if errors.As(err, &maxBytes) {
+			blog.Errorf("import object zip exceeds limit %d, err: %v, rid: %s", maxImportZipCompressedSize, err, rid)
+			c.String(http.StatusOK, getReturnStr(common.CCErrWebAnalysisZipFileFail,
+				defErr.CCErrorf(common.CCErrWebAnalysisZipFileFail,
+					fmt.Sprintf("zip file exceeds %d bytes", maxImportZipCompressedSize)).Error(), nil))
+			return
+		}
 		blog.Errorf("get file from web form failed, err: %v, rid: %s", err, rid)
 		msg := getReturnStr(common.CCErrWebFileNoFound, defErr.Error(common.CCErrWebFileNoFound).Error(), nil)
 		c.String(http.StatusOK, msg)
@@ -249,8 +265,25 @@ func (s *Service) getAnalysisResult(c *gin.Context, filePath string,
 	}
 
 	defer zipReader.Close()
+	if int64(len(zipReader.File)) > maxImportZipEntries {
+		blog.Errorf("import object zip entry count %d exceeds limit %d, rid: %s", len(zipReader.File),
+			maxImportZipEntries, rid)
+		c.String(http.StatusOK, getReturnStr(common.CCErrWebAnalysisZipFileFail,
+			defErr.CCErrorf(common.CCErrWebAnalysisZipFileFail,
+				fmt.Sprintf("zip entry count exceeds %d", maxImportZipEntries)).Error(), nil))
+		return nil, fmt.Errorf("zip entry count exceeds %d", maxImportZipEntries)
+	}
+
 	result := &metadata.AnalysisResult{}
 	for _, item := range zipReader.File {
+		if item.UncompressedSize64 > uint64(maxUncompressedFileSize) {
+			blog.Errorf("import object zip entry %s uncompressed size %d exceeds limit %d, rid: %s", item.Name,
+				item.UncompressedSize64, maxUncompressedFileSize, rid)
+			c.String(http.StatusOK, getReturnStr(common.CCErrWebAnalysisZipFileFail,
+				defErr.CCErrorf(common.CCErrWebAnalysisZipFileFail,
+					fmt.Sprintf("unzipped file exceeds %d bytes", maxUncompressedFileSize)).Error(), nil))
+			return nil, fmt.Errorf("unzipped file exceeds %d bytes", maxUncompressedFileSize)
+		}
 
 		if item.FileInfo().IsDir() {
 			continue
@@ -268,7 +301,8 @@ func (s *Service) getAnalysisResult(c *gin.Context, filePath string,
 			return nil, err
 		}
 
-		errCode, err := s.Logics.GetDataFromZipFile(c.Request.Header, item, cond.Password, result)
+		errCode, err := s.Logics.GetDataFromZipFile(c.Request.Header, item, cond.Password, result,
+			maxUncompressedFileSize)
 		if err != nil {
 			blog.Errorf("get data from zip file failed, err: %v, rid: %s", err, rid)
 			msg := getReturnStr(errCode, err.Error(), nil)

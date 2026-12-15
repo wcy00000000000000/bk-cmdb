@@ -616,25 +616,6 @@ func (s *Service) SearchHost(ctx *rest.Contexts) {
 	ctx.RespEntity(host)
 }
 
-// SearchHostWithNoAuth host Search with no auth
-func (s *Service) SearchHostWithNoAuth(ctx *rest.Contexts) {
-
-	body := new(meta.HostCommonSearch)
-	if err := ctx.DecodeInto(&body); nil != err {
-		ctx.RespAutoError(err)
-		return
-	}
-
-	ctx.SetReadPreference(common.SecondaryPreferredMode)
-	host, _, err := s.Logic.SearchHost(ctx.Kit, body, false)
-	if err != nil {
-		blog.Errorf("search host failed, err: %v,input:%+v,rid:%s", err, body, ctx.Kit.Rid)
-		ctx.RespAutoError(err)
-		return
-	}
-	ctx.RespEntity(host)
-}
-
 // SearchHostForResource host Search for the home hage
 func (s *Service) SearchHostForResource(ctx *rest.Contexts) {
 
@@ -678,24 +659,6 @@ func (s *Service) SearchHostWithBizSet(ctx *rest.Contexts) {
 		*hostIDArray...); err != nil {
 		blog.Errorf("check host authorization failed, hostID: %+v, err: %+v, rid: %s", hostIDArray, err, ctx.Kit.Rid)
 		ctx.RespAutoError(ctx.Kit.CCError.CCError(common.CCErrCommAuthorizeFailed))
-		return
-	}
-	ctx.RespEntity(host)
-}
-
-// SearchHostWithAsstDetail TODO
-func (s *Service) SearchHostWithAsstDetail(ctx *rest.Contexts) {
-
-	body := new(meta.HostCommonSearch)
-	if err := ctx.DecodeInto(&body); nil != err {
-		ctx.RespAutoError(err)
-		return
-	}
-
-	host, _, err := s.Logic.SearchHost(ctx.Kit, body, false)
-	if err != nil {
-		blog.Errorf("search host failed, err: %v,input:%+v,rid:%s", err, body, ctx.Kit.Rid)
-		ctx.RespAutoError(err)
 		return
 	}
 	ctx.RespEntity(host)

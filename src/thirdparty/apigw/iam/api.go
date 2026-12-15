@@ -500,11 +500,38 @@ func (i *iam) HybridPlanByActions(ctx context.Context, header http.Header, req *
 		return nil, err
 	}
 
+	if len(req.Actions) <= MaxPlanByActionsSize {
+		return i.hybridPlanByActions(ctx, h, req)
+	}
+
+	plans := make([]ActionPlanRes, 0, len(req.Actions))
+	for start := 0; start < len(req.Actions); start += MaxPlanByActionsSize {
+		end := start + MaxPlanByActionsSize
+		if end > len(req.Actions) {
+			end = len(req.Actions)
+		}
+
+		batch, err := i.hybridPlanByActions(ctx, h, &PlanByActionsReq{
+			Subject: req.Subject,
+			Actions: req.Actions[start:end],
+		})
+		if err != nil {
+			return nil, err
+		}
+		plans = append(plans, batch...)
+	}
+
+	return plans, nil
+}
+
+func (i *iam) hybridPlanByActions(ctx context.Context, header http.Header, req *PlanByActionsReq) ([]ActionPlanRes,
+	error) {
+
 	subPath := "/api/v1/open/hybrid/authorization/systems/%s/plan-by-actions/"
 	return handleIamResp[[]ActionPlanRes](i.service.Client.Post().
 		SubResourcef(subPath, types.SystemIDCMDB).
 		WithContext(ctx).
-		WithHeaders(h).
+		WithHeaders(header).
 		Body(req).
 		Do())
 }

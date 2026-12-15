@@ -350,7 +350,20 @@ web:
       authScheme: iam
 ```
 
-### 7. blueking方式登陆
+### 7. opensource方式登陆
+
+默认 `login.version` 为 `opensource`。`web.webServer.session.userInfo` 没有默认值，部署前需要自行配置账号密码。格式为 `用户名:密码`，多个账号用英文逗号分隔：
+
+```yaml
+web:
+  webServer:
+    session:
+      userInfo: "user1:password1,user2:password2"
+    login:
+      version: opensource
+```
+
+### 8. blueking方式登陆
 ```yaml
 通过将登陆方式设置为蓝鲸登陆方式和配置蓝鲸登陆地址等信息：
 
@@ -369,6 +382,37 @@ web:
       version: blueking
 ```
 
+### 9. JWT 认证
+
+`web.webServer.jwt.enabled` 默认为 `true`。开启后，web 转发到 api-server 的请求会用私钥签名，因此必须配置密钥。公钥、私钥都是 base64 编码的 PEM，公钥要和 backend chart 里 `common.apiServer.jwt.publicKey` 一致。
+
+```yaml
+web:
+  webServer:
+    jwt:
+      enabled: true
+      publicKey: <base64 编码的 PEM 公钥>
+      privateKey: <base64 编码的 PEM 私钥>
+```
+
+不使用 JWT 时关掉。web 和 api-server 要一起关，否则一边签名、一边不验，或一边要求验签、一边没有密钥，页面请求会失败：
+
+```yaml
+web:
+  webServer:
+    jwt:
+      enabled: false
+```
+
+```yaml
+# backend chart
+common:
+  apiServer:
+    jwt:
+      enabled: false
+      esbEnabled: false
+```
+
 ## 常见问题
 
 ### 1. cmdb的helm chart启动后如何访问
@@ -383,7 +427,7 @@ web:
 ```yaml
   minikube addons enable ingress
 ```
-配置完后，通过访问`cmdb.example.com/login`地址进行登陆，默认 的账号为`cc`，密码为`cc`
+配置完后，通过访问`cmdb.example.com/login`地址进行登陆。`opensource` 登录没有默认账号，需要先按上文配置 `web.webServer.session.userInfo`。
 
 ### 2. 想要配置多个外置zookeeper地址作为服务中心怎么办？
 

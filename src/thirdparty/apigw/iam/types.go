@@ -35,6 +35,8 @@ const (
 	MaxListPageSize = 100
 	// MaxAddAuthorizationSize is the max item count of one add_authorization request.
 	MaxAddAuthorizationSize = 20
+	// MaxPlanByActionsSize is the max action count of one plan-by-actions request.
+	MaxPlanByActionsSize = 20
 	// MaxAuthorizationExpireDays is the max expire days of IAM authorization.
 	MaxAuthorizationExpireDays = 365
 	// pageParam is the query parameter name of page number.

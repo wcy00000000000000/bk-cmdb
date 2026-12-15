@@ -561,6 +561,30 @@ common:
 
   修改上述配置后，即可通过`ip:32033`方式对外暴露访问
 
+### 9. JWT 认证
+
+api-server 的 `common.apiServer.jwt.enabled` 和 `common.apiServer.jwt.esbEnabled` 默认为 `true`，开启后需要配置 API 网关和 esb 的公钥。
+
+```yaml
+common:
+  apiServer:
+    jwt:
+      enabled: true
+      publicKey: <API 网关公钥>
+      esbEnabled: true
+      esbPublicKey: <esb 公钥>
+```
+
+不使用 JWT 时把开关关掉。`enabled` 和 `esbEnabled` 都为 `false` 时，api-server 不再校验 JWT：
+
+```yaml
+common:
+  apiServer:
+    jwt:
+      enabled: false
+      esbEnabled: false
+```
+
 ## 常见问题
 
 ### 1. cmdb的helm chart启动后如何访问
@@ -577,7 +601,7 @@ common:
   minikube addons enable ingress
 ```
 
-配置完后，通过访问`cmdb.bk.com/login`地址进行登陆，默认 的账号为`cc`，密码为`cc`
+配置完后，通过访问`cmdb.bk.com/login`地址进行登陆。`opensource` 登录没有默认账号，需要在 web chart 中配置 `web.webServer.session.userInfo`，格式为 `用户名:密码`，多个账号用英文逗号分隔。
 
 ### 2. cmdb启动不起来
 

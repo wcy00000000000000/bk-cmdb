@@ -374,10 +374,14 @@ eventServer:
 apiServer:
   # api-server使用的jwt配置
   jwt:
-    # 是否开启jwt认证功能
+    # 是否开启 apigw jwt 认证
     enabled: false
-    # jwt公钥
+    # apigw jwt 公钥
     publicKey:
+    # 是否开启 esb jwt 认证
+    esbEnabled: false
+    # esb 的 jwt 公钥
+    esbPublicKey:
 
 # 直接调用gse服务相关配置
 gse:
@@ -566,12 +570,16 @@ webServer:
     en: ../changelog_user/en
   # web-server使用的jwt配置
   jwt:
-    # 是否开启jwt认证功能
+    # 是否开启 apigw jwt 认证
     enabled: false
-    # jwt公钥
+    # apigw jwt 公钥
     publicKey:
     # jwt私钥
     privateKey:
+    # 是否开启 esb jwt 认证
+    esbEnabled: false
+    # esb 的 jwt 公钥
+    esbPublicKey:
 
 # 监控配置， monitor配置项必须存在
 monitor:

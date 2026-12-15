@@ -21,6 +21,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"os"
 	"strings"
 	"time"
 
@@ -58,7 +59,7 @@ func Run(ctx context.Context, cancel context.CancelFunc, op *options.ServerOptio
 	input := &backbone.BackboneParameter{
 		ConfigUpdate: webSvr.onServerConfigUpdate,
 		ConfigPath:   op.ServConf.ExConfig,
-		SrvRegdiscv: backbone.SrvRegdiscv{Zk: op.ServConf.Zk},
+		SrvRegdiscv:  backbone.SrvRegdiscv{Zk: op.ServConf.Zk},
 		SrvInfo:      svrInfo,
 	}
 	if op.DeploymentMethod == common.BluekingDeployment {
@@ -81,6 +82,10 @@ func Run(ctx context.Context, cancel context.CancelFunc, op *options.ServerOptio
 	}
 	if !configReady {
 		return errors.New("configuration item not found")
+	}
+
+	if webSvr.Config.LoginVersion == common.BKSkipLoginPluginVersion && os.Getenv("GIN_MODE") != "debug" {
+		return fmt.Errorf("webServer.login.version %s is only allowed when GIN_MODE=debug", webSvr.Config.LoginVersion)
 	}
 
 	service, err := initWebService(webSvr, engine)
@@ -122,7 +127,8 @@ func initWebService(webSvr *WebServer, engine *backbone.Engine) (*websvc.Service
 		// MasterName 不为空，表示使用哨兵模式的redis。MasterName 是Master标记
 		address := strings.Split(webSvr.Config.Redis.Address, ";")
 		service.Session, redisErr = redis.NewRedisStoreWithSentinel(address, 10, webSvr.Config.Redis.MasterName, "tcp",
-			webSvr.Config.Redis.Password, webSvr.Config.Redis.SentinelPassword, webSvr.Config.Redis.TLSConfig, []byte("secret"))
+			webSvr.Config.Redis.Password, webSvr.Config.Redis.SentinelPassword, webSvr.Config.Redis.TLSConfig,
+			[]byte("secret"))
 	}
 	if redisErr != nil {
 		return nil, fmt.Errorf("create new redis store failed, err: %v", redisErr)

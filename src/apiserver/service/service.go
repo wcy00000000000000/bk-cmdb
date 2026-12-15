@@ -156,10 +156,8 @@ func (s *service) routeSkipAuthAPI(ws *restful.WebService) {
 
 	ws.Route(ws.PUT("/update/id_rule/incr_id").Filter(s.TopoFilterChan).To(s.Put))
 	ws.Route(ws.POST("/sync/inst/id_rule").Filter(s.TopoFilterChan).To(s.Post))
-	ws.Route(ws.POST("/sync/id_rule/inst/task").Filter(s.TopoFilterChan).To(s.Post))
 	ws.Route(ws.POST("/find/inst/id_rule/task_status").Filter(s.TopoFilterChan).To(s.Post))
 	ws.Route(ws.POST("/inst/search/{.*}/{.*}").Filter(s.TopoFilterChan).To(s.Post))
-	ws.Route(ws.POST("/findmany/biz_set/{.*}/kube/containers").Filter(s.TopoFilterChan).To(s.Post))
 
 	ws.Route(ws.POST("/cache/create/full/sync/cond").Filter(s.CacheFilterChan).To(s.Post))
 	ws.Route(ws.PUT("/cache/update/full/sync/cond").Filter(s.CacheFilterChan).To(s.Put))
@@ -179,6 +177,26 @@ func (s *service) routeSkipAuthAPI(ws *restful.WebService) {
 		Filter(s.TenantSetFilterChan(s.discovery.TopoServer(), "/topo/v3/app/search/{tenant_id}")).To(s.Post))
 	ws.Route(ws.POST("/findmany/tenant_set/{tenant_set_id}/tenant/{tenant_id}/biz/{bk_biz_id}/hosts").
 		Filter(s.TenantSetFilterChan(s.discovery.HostServer(), "/host/v3/hosts/app/{bk_biz_id}/list_hosts")).To(s.Post))
+
+	s.routeKubeAPI(ws)
+}
+
+func (s *service) routeKubeAPI(ws *restful.WebService) {
+	for _, action := range []string{"createmany", "create", "findmany", "find"} {
+		ws.Route(ws.POST("/" + action + "/kube/{.*}").Filter(s.TopoFilterChan).To(s.Post))
+	}
+	for _, action := range []string{"updatemany", "update"} {
+		ws.Route(ws.PUT("/" + action + "/kube/{.*}").Filter(s.TopoFilterChan).To(s.Put))
+	}
+	for _, action := range []string{"deletemany", "delete"} {
+		ws.Route(ws.DELETE("/" + action + "/kube/{.*}").Filter(s.TopoFilterChan).To(s.Delete))
+	}
+	ws.Route(ws.GET("/find/kube/{.*}/attributes").Filter(s.TopoFilterChan).To(s.Get))
+	ws.Route(ws.POST("/findmany/biz_set/{.*}/kube/containers").Filter(s.TopoFilterChan).To(s.Post))
+	ws.Route(ws.POST("/hosts/kube/search").Filter(s.HostFilterChan).To(s.Post))
+	ws.Route(ws.POST("/cache/findmany/kube/{.*}").Filter(s.CacheFilterChan).To(s.Post))
+	ws.Route(ws.POST("/cache/refresh/kube/{.*}").Filter(s.CacheFilterChan).To(s.Post))
+	ws.Route(ws.POST("/cache/find/biz/kube/topo").Filter(s.CacheFilterChan).To(s.Post))
 }
 
 func (s *service) routeNeedAuthAPI(ws *restful.WebService, errFunc func() errors.CCErrorIf) {

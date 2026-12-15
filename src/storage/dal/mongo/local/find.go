@@ -141,29 +141,134 @@ func (f *Find) All(ctx context.Context, result interface{}) error {
 	})
 }
 
-// checkDangerousOps check if filter contains dangerous operator
+// checkDangerousOps check if filter contains dangerous operator.
 func checkDangerousOps(filter types.Filter) error {
-	var filterMap mapstr.MapStr
-	switch t := filter.(type) {
-	case map[string]interface{}:
-		filterMap = t
-	case mapstr.MapStr:
-		filterMap = t
-	default:
+	return walkDangerousOps(filter, 0)
+}
+
+// maxDangerousOpDepth limits how deep a filter is walked.
+const maxDangerousOpDepth = 10
+
+func walkDangerousOps(filter interface{}, depth int) error {
+	if filter == nil {
 		return nil
 	}
+	if depth > maxDangerousOpDepth {
+		return fmt.Errorf("filter nesting exceeds limit %d", maxDangerousOpDepth)
+	}
 
-	for key, value := range filterMap {
-		for _, op := range []string{"$where", "$expr", "$accumulator", "$function"} {
-			if key == op {
-				return fmt.Errorf("operator %q is forbidden", op)
+	switch value := filter.(type) {
+	case map[string]interface{}:
+		return walkDangerousOpMap(value, depth)
+	case mapstr.MapStr:
+		return walkDangerousOpMap(value, depth)
+	case bson.M:
+		return walkDangerousOpMap(value, depth)
+	case bson.D:
+		for _, elem := range value {
+			if err := rejectDangerousOp(elem.Key); err != nil {
+				return err
+			}
+			if err := walkDangerousOps(elem.Value, depth+1); err != nil {
+				return err
 			}
 		}
-		if err := checkDangerousOps(value); err != nil {
+		return nil
+	case bson.A:
+		return walkDangerousOpSlice(value, depth)
+	case []interface{}:
+		return walkDangerousOpSlice(value, depth)
+	default:
+		return walkDangerousOpReflect(filter, depth)
+	}
+}
+
+func walkDangerousOpMap(filter map[string]interface{}, depth int) error {
+	for key, value := range filter {
+		if err := rejectDangerousOp(key); err != nil {
+			return err
+		}
+		if err := walkDangerousOps(value, depth+1); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+func walkDangerousOpSlice(filter []interface{}, depth int) error {
+	for _, value := range filter {
+		if err := walkDangerousOps(value, depth+1); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func walkDangerousOpReflect(filter interface{}, depth int) error {
+	value := reflect.ValueOf(filter)
+	for value.Kind() == reflect.Ptr || value.Kind() == reflect.Interface {
+		if value.IsNil() {
+			return nil
+		}
+		value = value.Elem()
+	}
+
+	switch value.Kind() {
+	case reflect.Map:
+		if value.IsNil() {
+			return nil
+		}
+		for _, key := range value.MapKeys() {
+			if key.Kind() == reflect.String {
+				if err := rejectDangerousOp(key.String()); err != nil {
+					return err
+				}
+			}
+			item := value.MapIndex(key)
+			if !item.CanInterface() {
+				continue
+			}
+			if err := walkDangerousOps(item.Interface(), depth+1); err != nil {
+				return err
+			}
+		}
+	case reflect.Slice, reflect.Array:
+		if value.Kind() == reflect.Slice && value.IsNil() {
+			return nil
+		}
+		elemType := reflect.TypeOf(bson.E{})
+		for i := 0; i < value.Len(); i++ {
+			item := value.Index(i)
+			if !item.CanInterface() {
+				continue
+			}
+			if item.Type() == elemType {
+				elem := item.Interface().(bson.E)
+				if err := rejectDangerousOp(elem.Key); err != nil {
+					return err
+				}
+				if err := walkDangerousOps(elem.Value, depth+1); err != nil {
+					return err
+				}
+				continue
+			}
+			if err := walkDangerousOps(item.Interface(), depth+1); err != nil {
+				return err
+			}
+		}
+	default:
+		return nil
+	}
+	return nil
+}
+
+func rejectDangerousOp(key string) error {
+	switch key {
+	case "$where", "$expr", "$accumulator", "$function":
+		return fmt.Errorf("operator %q is forbidden", key)
+	default:
+		return nil
+	}
 }
 
 // List 查询多个数据， 当分页中start值为零的时候返回满足条件总行数

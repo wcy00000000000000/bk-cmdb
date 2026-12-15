@@ -17,7 +17,7 @@ spec:
       http:
         paths:
         - backend: {{ include "common.ingress.backend" (dict "serviceName" $serviceName "servicePort" $servicePort "context" $) | nindent 12 }}
-          path: /
+          path: /auth/v3
           {{- if eq "true" (include "common.ingress.supportsPathType" .) }}
           pathType: ImplementationSpecific
           {{- end }}

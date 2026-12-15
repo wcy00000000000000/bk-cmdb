@@ -356,11 +356,8 @@ const (
 	// findHostsForResourcePattern only for ui.
 	findHostsForResourcePattern = "/api/v3/findmany/hosts/search/resource"
 
-	// find host for connection relation, unauthenticated, **only for ui**
-	findHostsWithoutBizPattern     = "/api/v3/findmany/hosts/search/noauth"
 	findBizHostsWithoutAppPattern  = "/api/v3/hosts/list_hosts_without_app"
 	findResourcePoolHostsPattern   = "/api/v3/hosts/list_resource_pool_hosts"
-	findHostsDetailsPattern        = "/api/v3/hosts/search/asstdetail"
 	updateHostInfoBatchPattern     = "/api/v3/hosts/batch"
 	updateHostPropertyBatchPattern = "/api/v3/hosts/property/batch"
 	cloneHostPropertyBatchPattern  = "/api/v3/hosts/property/clone"
@@ -633,26 +630,6 @@ func (ps *parseStream) host() *parseStream {
 		return ps
 	}
 
-	// find hosts for home page with condition operation.
-	if ps.hitPattern(findHostsWithoutBizPattern, http.MethodPost) {
-		bizID, err := ps.parseBusinessID()
-		if err != nil {
-			ps.err = err
-			return ps
-		}
-		ps.Attribute.Resources = []meta.ResourceAttribute{
-			{
-				BusinessID: bizID,
-				Basic: meta.Basic{
-					Type:   meta.HostInstance,
-					Action: meta.SkipAction,
-				},
-			},
-		}
-
-		return ps
-	}
-
 	// find hosts with condition operation.
 	if ps.hitPattern(findHostsWithBizPattern, http.MethodPost) {
 		bizID, err := ps.parseBusinessID()
@@ -791,31 +768,6 @@ func (ps *parseStream) host() *parseStream {
 			},
 		}
 		blog.Infof("hit auth, url: %s rid: %s", ps.RequestCtx.URI, ps.RequestCtx.Rid)
-		return ps
-	}
-
-	if ps.hitPattern(findHostsDetailsPattern, http.MethodPost) {
-		var bizID int64
-		val, err := ps.RequestCtx.getValueFromBody(common.BKAppIDField)
-		if err != nil {
-			ps.err = err
-			return ps
-		}
-
-		if val.Exists() {
-			bizID = val.Int()
-		}
-
-		ps.Attribute.Resources = []meta.ResourceAttribute{
-			{
-				BusinessID: bizID,
-				Basic: meta.Basic{
-					Type:   meta.HostInstance,
-					Action: meta.SkipAction,
-				},
-			},
-		}
-
 		return ps
 	}
 

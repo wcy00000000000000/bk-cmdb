@@ -59,11 +59,12 @@ func Init(prefix string) error {
 	}
 
 	if !cc.IsExist(configKey) {
-		return nil
+		return fmt.Errorf("%s jwt config %s is required", prefix, configKey)
 	}
 
 	conf := &config{
-		Enabled: true,
+		Enabled:    true,
+		EsbEnabled: true,
 	}
 	if err := cc.UnmarshalKey(configKey, conf); err != nil {
 		return fmt.Errorf("parse jwt config by prefix %s failed, err: %v", prefix, err)

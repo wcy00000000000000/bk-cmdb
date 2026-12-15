@@ -77,6 +77,10 @@ data:
         publicKey: {{ .Values.web.webServer.jwt.publicKey }}
         # jwt私钥
         privateKey:  {{ .Values.web.webServer.jwt.privateKey }}
+        # 是否开启 esb jwt 认证。webserver关闭，不提供esb对外接口
+        esbEnabled: false
+        # esb 的 jwt 公钥
+        esbPublicKey:
       #是否启用消息通知
       enableNotification: {{ .Values.web.webServer.enableNotification }}
 

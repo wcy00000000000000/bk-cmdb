@@ -290,22 +290,20 @@ func (u *URLPath) WithTask(req *restful.Request) (isHit bool) {
 
 // WithAdmin transform admin server url
 func (u *URLPath) WithAdmin(req *restful.Request) (isHit bool) {
-	adminRoot := "/migrate/v3"
-	from, to := rootPath, adminRoot
+	from, to := rootPath+"/admin", "/migrate/v3"
+	path := strings.TrimSuffix(string(*u), "/")
 
 	switch {
-	case strings.HasPrefix(string(*u), rootPath+"/admin/"):
-		from, to, isHit = rootPath+"/admin", adminRoot, true
-
+	case path == from+"/find/config/global_config":
+	case strings.HasPrefix(path, from+"/update/config/global_config/"):
+	case strings.HasPrefix(path, from+"/find/config/platform_config/"):
+	case strings.HasPrefix(path, from+"/update/config/platform_config/"):
 	default:
-		isHit = false
+		return false
 	}
 
-	if isHit {
-		u.revise(req, from, to)
-		return true
-	}
-	return false
+	u.revise(req, from, to)
+	return true
 }
 
 func (u URLPath) revise(req *restful.Request, from, to string) {

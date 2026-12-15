@@ -133,18 +133,12 @@ func (s *Service) initHost(web *restful.WebService) {
 		Path:    "/findmany/hosts/search/resource",
 		Handler: s.SearchHostForResource})
 
-	// search host for front page, **only for ui**
-	utility.AddHandler(rest.Action{Verb: http.MethodPost,
-		Path:    "/findmany/hosts/search/noauth",
-		Handler: s.SearchHostWithNoAuth})
 	utility.AddHandler(rest.Action{Verb: http.MethodPost, Path: "/hosts/add/business_idle",
 		Handler: s.AddHostToBusinessIdle})
 
 	// search host by biz set, **only for ui**
 	utility.AddHandler(rest.Action{Verb: http.MethodPost, Path: "/findmany/hosts/biz_set/{bk_biz_set_id}",
 		Handler: s.SearchHostWithBizSet})
-	utility.AddHandler(rest.Action{Verb: http.MethodPost, Path: "/hosts/search/asstdetail",
-		Handler: s.SearchHostWithAsstDetail})
 	utility.AddHandler(rest.Action{Verb: http.MethodPut, Path: "/hosts/batch", Handler: s.UpdateHostBatch})
 	utility.AddHandler(rest.Action{Verb: http.MethodPut, Path: "/hosts/property/batch",
 		Handler: s.UpdateHostPropertyBatch})

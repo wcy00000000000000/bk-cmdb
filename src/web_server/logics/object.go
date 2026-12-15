@@ -19,6 +19,7 @@ package logics
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"io"
 	"net/http"
 	"strings"
@@ -215,7 +216,7 @@ func (lgc *Logics) BuildZipFile(header http.Header, zipw *zip.Writer, fileName s
 
 // GetDataFromZipFile get data from zip file
 func (lgc *Logics) GetDataFromZipFile(header http.Header, file *zip.File, password string,
-	result *metadata.AnalysisResult) (int, error) {
+	result *metadata.AnalysisResult, limit int64) (int, error) {
 
 	rid := httpheader.GetRid(header)
 	defErr := lgc.CCErr.CreateDefaultCCErrorIf(httpheader.GetLanguage(header))
@@ -241,9 +242,14 @@ func (lgc *Logics) GetDataFromZipFile(header http.Header, file *zip.File, passwo
 	defer zipFile.Close()
 
 	receiver := new(bytes.Buffer)
-	if _, err := io.Copy(receiver, zipFile); err != nil {
+	readSize, err := io.Copy(receiver, io.LimitReader(zipFile, limit+1))
+	if err != nil {
 		blog.Errorf("copy zip file into receicer failed, err: %v, rid: %s", err, rid)
 		return common.CCErrWebAnalysisZipFileFail, err
+	}
+	if readSize > limit {
+		blog.Errorf("unzipped file exceeds limit %d, rid: %s", limit, rid)
+		return common.CCErrWebAnalysisZipFileFail, fmt.Errorf("unzipped file exceeds limit: %d bytes", limit)
 	}
 
 	// if encryption method use ZipCrypto, decrypt it with incorrect password receiver will be empty

@@ -434,12 +434,12 @@ func (hs *hostServer) MoveSetHost2IdleModule(ctx context.Context, h http.Header,
 	return
 }
 
-// SearchHostWithNoAuth host query without auth.
-func (hs *hostServer) SearchHostWithNoAuth(ctx context.Context, h http.Header, dat *metadata.HostCommonSearch) (
+// SearchHostForResource search hosts without a business id, for the resource pool view.
+func (hs *hostServer) SearchHostForResource(ctx context.Context, h http.Header, dat *metadata.HostCommonSearch) (
 	resp *metadata.SearchHostResult, err error) {
 
 	resp = new(metadata.SearchHostResult)
-	subPath := "/findmany/hosts/search/noauth"
+	subPath := "/findmany/hosts/search/resource"
 
 	err = hs.client.Post().
 		WithContext(ctx).
@@ -456,22 +456,6 @@ func (hs *hostServer) SearchHostWithBiz(ctx context.Context, h http.Header, dat 
 	resp *metadata.SearchHostResult, err error) {
 	resp = new(metadata.SearchHostResult)
 	subPath := "/findmany/hosts/search/with_biz"
-
-	err = hs.client.Post().
-		WithContext(ctx).
-		Body(dat).
-		SubResourcef(subPath).
-		WithHeaders(h).
-		Do().
-		Into(resp)
-	return
-}
-
-// SearchHostWithAsstDetail TODO
-func (hs *hostServer) SearchHostWithAsstDetail(ctx context.Context, h http.Header,
-	dat *metadata.HostCommonSearch) (resp *metadata.SearchHostResult, err error) {
-	resp = new(metadata.SearchHostResult)
-	subPath := "/hosts/search/asstdetail"
 
 	err = hs.client.Post().
 		WithContext(ctx).

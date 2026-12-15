@@ -2758,6 +2758,11 @@ func (ps *ProcServer) ServiceInstanceUpdateLabels(ctx *rest.Contexts) {
 		return
 	}
 
+	if err := ps.validateSvcInstBiz(ctx.Kit, option.BizID, option.InstanceIDs); err != nil {
+		ctx.RespAutoError(err)
+		return
+	}
+
 	txnErr := ps.Engine.CoreAPI.CoreService().Txn().AutoRunTxn(ctx.Kit.Ctx, ctx.Kit.Header, func() error {
 		// generate audit log before service instance labels are updated
 		audit := auditlog.NewSvcInstAudit(ps.CoreAPI.CoreService())
@@ -2807,6 +2812,11 @@ func (ps *ProcServer) ServiceInstanceAddLabels(ctx *rest.Contexts) {
 	if len(option.InstanceIDs) > common.BKMaxUpdateOrCreatePageSize {
 		ctx.RespAutoError(ctx.Kit.CCError.CCErrorf(common.CCErrCommXXExceedLimit, "add labels",
 			common.BKMaxUpdateOrCreatePageSize))
+		return
+	}
+
+	if err := ps.validateSvcInstBiz(ctx.Kit, option.BizID, option.InstanceIDs); err != nil {
+		ctx.RespAutoError(err)
 		return
 	}
 
@@ -2875,6 +2885,11 @@ func (ps *ProcServer) ServiceInstanceRemoveLabels(ctx *rest.Contexts) {
 	if len(option.InstanceIDs) > common.BKMaxDeletePageSize {
 		ctx.RespAutoError(ctx.Kit.CCError.CCErrorf(common.CCErrCommXXExceedLimit, "remove labels",
 			common.BKMaxDeletePageSize))
+		return
+	}
+
+	if err := ps.validateSvcInstBiz(ctx.Kit, option.BizID, option.InstanceIDs); err != nil {
+		ctx.RespAutoError(err)
 		return
 	}
 
@@ -2968,4 +2983,31 @@ func (ps *ProcServer) ServiceInstanceLabelsAggregation(ctx *rest.Contexts) {
 		aggregationData[key] = util.StrArrayUnique(aggregationData[key])
 	}
 	ctx.RespEntity(aggregationData)
+}
+
+func (ps *ProcServer) validateSvcInstBiz(kit *rest.Kit, bizID int64, ids []int64) error {
+	if len(ids) == 0 {
+		return kit.CCError.CCErrorf(common.CCErrCommParamsNeedSet, "service instance ids")
+	}
+
+	ids = util.IntArrayUnique(ids)
+
+	option := &metadata.ListServiceInstanceOption{
+		BusinessID:         bizID,
+		ServiceInstanceIDs: ids,
+		Page:               metadata.BasePage{Limit: common.BKNoLimit},
+		Fields:             []string{common.BKFieldID},
+	}
+
+	resp, err := ps.CoreAPI.CoreService().Process().ListServiceInstance(kit.Ctx, kit.Header, option)
+	if err != nil {
+		blog.Errorf("get biz(%d) service instance by ids(%+v) failed, err: %v, rid: %s", bizID, ids, err, kit.Rid)
+		return err
+	}
+
+	if len(resp.Info) != len(ids) {
+		blog.Errorf("service instances %v are not all in biz %d, rid: %s", ids, bizID, kit.Rid)
+		return kit.CCError.CCError(common.CCErrCommAuthNotHavePermission)
+	}
+	return nil
 }
