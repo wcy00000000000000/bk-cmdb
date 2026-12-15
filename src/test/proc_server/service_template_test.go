@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"configcenter/src/common"
-	httpheader "configcenter/src/common/http/header"
 	"configcenter/src/common/mapstr"
 	"configcenter/src/common/metadata"
 	params "configcenter/src/common/paraparse"
@@ -1175,8 +1174,7 @@ var _ = Describe("service template test", func() {
 				IDField:  common.BKServiceInstanceIDField,
 				RelField: common.BKProcessIDField,
 			}
-			httpheader.SetReqFromWeb(header)
-			idMap, ccErr := apiServerClient.GroupRelResByIDs(context.Background(), header,
+			idMap, ccErr := clientSet.CoreService().Common().GroupRelResByIDs(context.Background(), header,
 				metadata.ProcInstRelGroupByRes, opt)
 			util.RegisterResponseWithRid(idMap, header)
 			Expect(ccErr).NotTo(HaveOccurred())

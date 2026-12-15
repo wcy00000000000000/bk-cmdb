@@ -36,6 +36,8 @@ webServer:
     multipleOwner: "0"
     #登陆方式为opensource时的用户密码，用户和密码以:分割，多个账户以逗号分割，如user1:password1,user2:password2
     userInfo:
+    # 会话 cookie 的 HMAC 签名密钥，默认 secret
+    secret: secret
   site:
     #该值表示部署完成后,输入到浏览器中访问的cmdb 网址
     domainUrl: __BK_CMDB_PUBLIC_URL__

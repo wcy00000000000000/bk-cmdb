@@ -116,10 +116,11 @@ type ApiServerClientInterface interface {
 
 	CountObjectInstances(ctx context.Context, h http.Header, objID string, input *metadata.CommonCountFilter) (
 		*metadata.CommonCountResult, errors.CCErrorCoder)
-	CountObjInstByFilters(ctx context.Context, h http.Header, objID string, filters []map[string]interface{}) (
-		[]int64, errors.CCErrorCoder)
-	GroupRelResByIDs(ctx context.Context, h http.Header, kind metadata.GroupByResKind,
-		opt *metadata.GroupRelResByIDsOption) (map[int64][]interface{}, errors.CCErrorCoder)
+	CountObjInstTotal(ctx context.Context, h http.Header, objID string) (int64, errors.CCErrorCoder)
+	CountProcessesBySvcInst(ctx context.Context, h http.Header, opt *metadata.CountByIDsOption) (
+		[]metadata.IDCountInfo, errors.CCErrorCoder)
+	CountHostsBySvcTmpl(ctx context.Context, h http.Header, setTmplID int64, opt *metadata.CountByIDsOption) (
+		[]metadata.IDCountInfo, errors.CCErrorCoder)
 
 	HealthCheck() (bool, error)
 	SearchProject(ctx context.Context, h http.Header, params *metadata.SearchProjectOption) (resp *metadata.InstResult,

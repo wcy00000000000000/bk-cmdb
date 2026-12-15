@@ -23,11 +23,8 @@ import (
 
 	"configcenter/src/common"
 	"configcenter/src/common/blog"
-	"configcenter/src/common/errors"
 	"configcenter/src/common/http/rest"
-	"configcenter/src/common/mapstr"
 	"configcenter/src/common/metadata"
-	"configcenter/src/common/util"
 
 	"github.com/gin-gonic/gin"
 )
@@ -52,24 +49,11 @@ func (s *Service) CountProcessesBySvcInst(c *gin.Context) {
 		return
 	}
 
-	cntOpt := &metadata.GroupRelResByIDsOption{
-		IDs:      opt.IDs,
-		IDField:  common.BKServiceInstanceIDField,
-		RelField: common.BKProcessIDField,
-	}
-	idMap, err := s.ApiCli.GroupRelResByIDs(kit.Ctx, kit.Header, metadata.ProcInstRelGroupByRes, cntOpt)
+	result, err := s.ApiCli.CountProcessesBySvcInst(kit.Ctx, kit.Header, opt)
 	if err != nil {
-		blog.Errorf("count processes by service instances failed, err: %v, opt: %+v, rid: %s", err, cntOpt, kit.Rid)
+		blog.Errorf("count processes by service instances failed, err: %v, opt: %+v, rid: %s", err, opt, kit.Rid)
 		c.JSON(http.StatusOK, metadata.BaseResp{Code: err.GetCode(), ErrMsg: err.Error()})
 		return
-	}
-
-	result := make([]metadata.IDCountInfo, len(opt.IDs))
-	for i, id := range opt.IDs {
-		result[i] = metadata.IDCountInfo{
-			ID:    id,
-			Count: len(idMap[id]),
-		}
 	}
 
 	c.JSON(http.StatusOK, metadata.NewSuccessResp(result))
@@ -98,94 +82,13 @@ func (s *Service) CountHostsBySvcTmpl(c *gin.Context) {
 		return
 	}
 
-	result, err := s.countHostsBySvcTmpl(kit, setTmplID, opt)
+	result, err := s.ApiCli.CountHostsBySvcTmpl(kit.Ctx, kit.Header, setTmplID, opt)
 	if err != nil {
+		blog.Errorf("count hosts by service templates failed, err: %v, set template: %d, opt: %+v, rid: %s", err,
+			setTmplID, opt, kit.Rid)
 		c.JSON(http.StatusOK, metadata.BaseResp{Code: err.GetCode(), ErrMsg: err.Error()})
 		return
 	}
 
 	c.JSON(http.StatusOK, metadata.NewSuccessResp(result))
-}
-
-func (s *Service) countHostsBySvcTmpl(kit *rest.Kit, setTmplID int64, opt *metadata.CountByIDsOption) (
-	[]metadata.IDCountInfo, errors.CCErrorCoder) {
-
-	moduleOpt := &metadata.GroupRelResByIDsOption{
-		IDs:       opt.IDs,
-		IDField:   common.BKServiceTemplateIDField,
-		RelField:  common.BKModuleIDField,
-		ExtraCond: mapstr.MapStr{common.BKSetTemplateIDField: setTmplID},
-	}
-	moduleMap, err := s.ApiCli.GroupRelResByIDs(kit.Ctx, kit.Header, metadata.ModuleGroupByRes, moduleOpt)
-	if err != nil {
-		blog.Errorf("group modules by service templates failed, err: %v, opt: %+v, rid: %s", err, moduleOpt, kit.Rid)
-		return nil, err
-	}
-
-	if len(moduleMap) == 0 {
-		result := make([]metadata.IDCountInfo, len(opt.IDs))
-		for i, id := range opt.IDs {
-			result[i] = metadata.IDCountInfo{ID: id, Count: 0}
-		}
-		return result, nil
-	}
-
-	allModuleIDs := make([]int64, 0)
-	moduleTmplMap := make(map[int64]int64)
-	for svcTemp, moduleIDVal := range moduleMap {
-		moduleIDs, err := util.SliceInterfaceToInt64(moduleIDVal)
-		if err != nil {
-			blog.Errorf("convert module ids(%+v) to int64 failed, err: %v, rid: %s", moduleIDVal, err, kit.Rid)
-			return nil, kit.CCError.CCErrorf(common.CCErrCommParamsIsInvalid, common.BKModuleIDField)
-		}
-		allModuleIDs = append(allModuleIDs, moduleIDs...)
-		for _, moduleID := range moduleIDs {
-			moduleTmplMap[moduleID] = svcTemp
-		}
-	}
-
-	relOpt := &metadata.GroupRelResByIDsOption{
-		IDField:  common.BKModuleIDField,
-		RelField: common.BKHostIDField,
-	}
-	total := len(allModuleIDs)
-	allRelMap := make(map[int64][]interface{})
-	for start := 0; start < total; start += common.BKMaxUpdateOrCreatePageSize {
-		if total-start >= common.BKMaxUpdateOrCreatePageSize {
-			relOpt.IDs = allModuleIDs[start : start+common.BKMaxUpdateOrCreatePageSize]
-		} else {
-			relOpt.IDs = allModuleIDs[start:total]
-		}
-
-		relMap, err := s.ApiCli.GroupRelResByIDs(kit.Ctx, kit.Header, metadata.ModuleHostRelGroupByRes, relOpt)
-		if err != nil {
-			blog.Errorf("group host relations by modules failed, err: %v, opt: %+v, rid: %s", err, relOpt, kit.Rid)
-			return nil, err
-		}
-		for moduleID, hostIDVal := range relMap {
-			allRelMap[moduleID] = append(allRelMap[moduleID], hostIDVal...)
-		}
-	}
-
-	tmplHostMap := make(map[int64][]int64)
-	for moduleID, hostIDVal := range allRelMap {
-		hostIDs, err := util.SliceInterfaceToInt64(hostIDVal)
-		if err != nil {
-			blog.Errorf("convert host ids(%+v) to int64 failed, err: %v, rid: %s", hostIDVal, err, kit.Rid)
-			return nil, kit.CCError.CCErrorf(common.CCErrCommParamsIsInvalid, common.BKHostIDField)
-		}
-
-		tmplID := moduleTmplMap[moduleID]
-		tmplHostMap[tmplID] = append(tmplHostMap[tmplID], hostIDs...)
-	}
-
-	result := make([]metadata.IDCountInfo, len(opt.IDs))
-	for i, id := range opt.IDs {
-		hostIDs := util.IntArrayUnique(tmplHostMap[id])
-		result[i] = metadata.IDCountInfo{
-			ID:    id,
-			Count: len(hostIDs),
-		}
-	}
-	return result, nil
 }

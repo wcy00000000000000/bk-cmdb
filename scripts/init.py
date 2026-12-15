@@ -530,6 +530,8 @@ webServer:
     multipleOwner: "0"
     #账号密码，以 : 分割
     userInfo: $user_info
+    # 会话 cookie 的 HMAC 签名密钥，默认 secret
+    secret: secret
   site:
     #该值表示部署完成后,输入到浏览器中访问的cmdb 网址
     domainUrl: ${cc_url}

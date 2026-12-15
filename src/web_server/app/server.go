@@ -118,17 +118,19 @@ func initWebService(webSvr *WebServer, engine *backbone.Engine) (*websvc.Service
 		return nil, err
 	}
 
+	sessionKey := sessionAuthKey(webSvr.Config.Session.Secret)
+
 	var redisErr error
 	if webSvr.Config.Redis.MasterName == "" {
 		// MasterName 为空，表示使用直连redis 。 使用Host,Port 做链接redis参数
 		service.Session, redisErr = redis.NewRedisStore(10, "tcp", webSvr.Config.Redis.Address,
-			webSvr.Config.Redis.Password, webSvr.Config.Redis.TLSConfig, []byte("secret"))
+			webSvr.Config.Redis.Password, webSvr.Config.Redis.TLSConfig, sessionKey)
 	} else {
 		// MasterName 不为空，表示使用哨兵模式的redis。MasterName 是Master标记
 		address := strings.Split(webSvr.Config.Redis.Address, ";")
 		service.Session, redisErr = redis.NewRedisStoreWithSentinel(address, 10, webSvr.Config.Redis.MasterName, "tcp",
 			webSvr.Config.Redis.Password, webSvr.Config.Redis.SentinelPassword, webSvr.Config.Redis.TLSConfig,
-			[]byte("secret"))
+			sessionKey)
 	}
 	if redisErr != nil {
 		return nil, fmt.Errorf("create new redis store failed, err: %v", redisErr)
@@ -219,6 +221,7 @@ func (w *WebServer) onServerConfigUpdate(previous, current cc.ProcessConfig) {
 	w.Config.Session.Name, _ = cc.String("webServer.session.name")
 	w.Config.Session.MultipleOwner, _ = cc.String("webServer.session.multipleOwner")
 	w.Config.Session.DefaultLanguage, _ = cc.String("webServer.session.defaultlanguage")
+	w.Config.Session.Secret, _ = cc.String("webServer.session.secret")
 	w.Config.LoginVersion, _ = cc.String("webServer.login.version")
 	if "" == w.Config.Session.DefaultLanguage {
 		w.Config.Session.DefaultLanguage = "zh-cn"
@@ -236,4 +239,13 @@ func (w *WebServer) onServerConfigUpdate(previous, current cc.ProcessConfig) {
 // Stop the ccapi server
 func (ccWeb *WebServer) Stop() error {
 	return nil
+}
+
+// sessionAuthKey 返回会话 cookie 的 HMAC 密钥。未配置时保持原默认值 secret。
+func sessionAuthKey(secret string) []byte {
+	secret = strings.TrimSpace(secret)
+	if secret == "" {
+		secret = "secret"
+	}
+	return []byte(secret)
 }

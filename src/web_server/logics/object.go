@@ -87,25 +87,13 @@ func (lgc *Logics) GetObjectCount(ctx context.Context, header http.Header, cond 
 
 				objCount.InstCount = countRes.Count
 			} else {
-				params := make(map[string]interface{})
-				if objID == common.BKInnerObjIDApp {
-					params = map[string]interface{}{
-						common.BKDefaultField:    common.DefaultFlagDefaultValue,
-						common.BKDataStatusField: map[string]interface{}{common.BKDBNE: common.DataStatusDisabled},
-					}
-				}
-				count, err := lgc.ApiCli.CountObjInstByFilters(ctx, header, objID, []map[string]interface{}{params})
+				count, err := lgc.ApiCli.CountObjInstTotal(ctx, header, objID)
 				if err != nil {
 					blog.Errorf("get %s instance count failed, err: %v, rid: %s", objID, err, rid)
 					apiErr = defErr.CCErrorf(common.CCErrCommHTTPDoRequestFailed)
 					return
 				}
-
-				if len(count) == 0 {
-					apiErr = defErr.CCErrorf(common.CCErrCommHTTPDoRequestFailed)
-					return
-				}
-				objCount.InstCount = uint64(count[0])
+				objCount.InstCount = uint64(count)
 			}
 			existObjResult[idx] = objCount
 

@@ -672,55 +672,70 @@ func (a *apiServer) CountObjectInstances(ctx context.Context, h http.Header, obj
 	return resp.Data, nil
 }
 
-// CountObjInstByFilters counts object instances num by filters.
-func (a *apiServer) CountObjInstByFilters(ctx context.Context, h http.Header, objID string,
-	filters []map[string]interface{}) ([]int64, ccErr.CCErrorCoder) {
+// CountObjInstTotal counts the total number of object instances.
+func (a *apiServer) CountObjInstTotal(ctx context.Context, h http.Header, objID string) (int64,
+	ccErr.CCErrorCoder) {
 
-	resp := new(metadata.BatchCountResp)
+	resp := new(metadata.CountResp)
 	subPath := "/count/%s/instances"
 
 	err := a.client.Post().
 		WithContext(ctx).
-		Body(filters).
 		SubResourcef(subPath, objID).
 		WithHeaders(h).
 		Do().
 		IntoCmdbResp(resp)
 
 	if err != nil {
-		return nil, ccErr.CCHttpError
+		return 0, ccErr.CCHttpError
 	}
 
 	if err := resp.CCError(); err != nil {
-		return nil, err
+		return 0, err
 	}
 
 	return resp.Data, nil
 }
 
-// GroupRelResByIDs group related resource by ids
-func (a *apiServer) GroupRelResByIDs(ctx context.Context, h http.Header, kind metadata.GroupByResKind,
-	opt *metadata.GroupRelResByIDsOption) (map[int64][]interface{}, ccErr.CCErrorCoder) {
+// CountProcessesBySvcInst counts processes of the given service instances.
+func (a *apiServer) CountProcessesBySvcInst(ctx context.Context, h http.Header, opt *metadata.CountByIDsOption) (
+	[]metadata.IDCountInfo, ccErr.CCErrorCoder) {
 
-	resp := new(metadata.GroupRelResByIDsResp)
-	subPath := "/group/related/%s/resource/by_ids"
-
+	resp := new(metadata.IDCountResp)
 	err := a.client.Post().
 		WithContext(ctx).
 		Body(opt).
-		SubResourcef(subPath, kind).
+		SubResourcef("/count/service_instance/processes").
 		WithHeaders(h).
 		Do().
 		IntoCmdbResp(resp)
-
 	if err != nil {
 		return nil, ccErr.CCHttpError
 	}
-
 	if err := resp.CCError(); err != nil {
 		return nil, err
 	}
+	return resp.Data, nil
+}
 
+// CountHostsBySvcTmpl counts hosts of service templates under one set template.
+func (a *apiServer) CountHostsBySvcTmpl(ctx context.Context, h http.Header, setTmplID int64,
+	opt *metadata.CountByIDsOption) ([]metadata.IDCountInfo, ccErr.CCErrorCoder) {
+
+	resp := new(metadata.IDCountResp)
+	err := a.client.Post().
+		WithContext(ctx).
+		Body(opt).
+		SubResourcef("/count/set_template/%d/service_template/hosts", setTmplID).
+		WithHeaders(h).
+		Do().
+		IntoCmdbResp(resp)
+	if err != nil {
+		return nil, ccErr.CCHttpError
+	}
+	if err := resp.CCError(); err != nil {
+		return nil, err
+	}
 	return resp.Data, nil
 }
 

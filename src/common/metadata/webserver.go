@@ -363,3 +363,9 @@ type IDCountInfo struct {
 	ID    int64 `json:"id"`
 	Count int   `json:"count"`
 }
+
+// IDCountResp is the response of id count api.
+type IDCountResp struct {
+	BaseResp `json:",inline"`
+	Data     []IDCountInfo `json:"data"`
+}

@@ -611,8 +611,8 @@ type ImportInstResp struct {
 	Data     ImportInstRes `json:"data"`
 }
 
-// BatchCountResp batch count response
-type BatchCountResp struct {
+// CountResp count response
+type CountResp struct {
 	BaseResp `json:",inline"`
-	Data     []int64 `json:"data"`
+	Data     int64 `json:"data"`
 }

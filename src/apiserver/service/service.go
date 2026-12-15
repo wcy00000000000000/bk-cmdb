@@ -152,7 +152,8 @@ func (s *service) routeSkipAuthAPI(ws *restful.WebService) {
 	ws.Route(ws.POST("/update/transaction/abort").Filter(s.TxnFilterChan).To(s.Post))
 
 	ws.Route(ws.POST("/count/{bk_obj_id}/instances").To(s.CountInstance))
-	ws.Route(ws.POST("/group/related/{kind}/resource/by_ids").Filter(s.WebCoreFilterChan).To(s.Post))
+	ws.Route(ws.POST("/count/service_instance/processes").To(s.CountProcessesBySvcInst))
+	ws.Route(ws.POST("/count/set_template/{set_template_id}/service_template/hosts").To(s.CountHostsBySvcTmpl))
 
 	ws.Route(ws.PUT("/update/id_rule/incr_id").Filter(s.TopoFilterChan).To(s.Put))
 	ws.Route(ws.POST("/sync/inst/id_rule").Filter(s.TopoFilterChan).To(s.Post))

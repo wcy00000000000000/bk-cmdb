@@ -284,11 +284,13 @@ web:
     ## @param common.webServer.session.name bk-cmdb session name
     ## @param common.webServer.session.multipleOwner Enable one user with multiple logins at the same time
     ## @param common.webServer.session.userInfo bk-cmdb login user name and password
+    ## @param common.webServer.session.secret session cookie HMAC key. Default is secret. Changing it signs out all users
     ##
     session:
       name: cc3
       multipleOwner: "0"
       userInfo:
+      secret: secret
     ## webserver common config app parameters
     ## @param common.webServer.app.agentAppUrl bk-nodeman url
     ## @param common.webServer.app.authScheme bk-cmdb app authentication scheme

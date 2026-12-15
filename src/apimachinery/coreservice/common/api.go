@@ -74,3 +74,24 @@ func (p *common) GetDistinctCount(ctx context.Context, h http.Header, option *me
 
 	return ret.Data, nil
 }
+
+// GroupRelResByIDs groups related resources by ids.
+func (p *common) GroupRelResByIDs(ctx context.Context, h http.Header, kind metadata.GroupByResKind,
+	opt *metadata.GroupRelResByIDsOption) (map[int64][]interface{}, errors.CCErrorCoder) {
+
+	ret := new(metadata.GroupRelResByIDsResp)
+	err := p.client.Post().
+		WithContext(ctx).
+		Body(opt).
+		SubResourcef("/group/related/%s/resource/by_ids", kind).
+		WithHeaders(h).
+		Do().
+		Into(ret)
+	if err != nil {
+		return nil, errors.CCHttpError
+	}
+	if ret.CCError() != nil {
+		return nil, ret.CCError()
+	}
+	return ret.Data, nil
+}

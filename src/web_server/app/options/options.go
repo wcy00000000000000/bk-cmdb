@@ -54,6 +54,8 @@ type Session struct {
 	Name            string
 	DefaultLanguage string
 	MultipleOwner   string
+	// Secret 是会话 cookie 的 HMAC 签名密钥。未配置时使用 secret。
+	Secret string
 }
 
 // Site TODO

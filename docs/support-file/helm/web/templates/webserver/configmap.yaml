@@ -21,6 +21,8 @@ data:
         multipleOwner: {{ .Values.web.webServer.session.multipleOwner }}
         #账号密码，以 : 分割
         userInfo: {{ .Values.web.webServer.session.userInfo }}
+        # 会话 cookie 的 HMAC 签名密钥，默认 secret
+        secret: {{ .Values.web.webServer.session.secret | default "secret" | quote }}
       site:
         #该值表示部署完成后,输入到浏览器中访问的cmdb 网址
         domainUrl: {{ .Values.web.webServer.site.domainUrl }}

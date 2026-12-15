@@ -32,6 +32,8 @@ type CommonInterface interface {
 		errors.CCErrorCoder)
 	GetDistinctCount(ctx context.Context, h http.Header, option *metadata.DistinctFieldOption) (int64,
 		errors.CCErrorCoder)
+	GroupRelResByIDs(ctx context.Context, h http.Header, kind metadata.GroupByResKind,
+		opt *metadata.GroupRelResByIDsOption) (map[int64][]interface{}, errors.CCErrorCoder)
 }
 
 // NewCommonInterfaceClient TODO
