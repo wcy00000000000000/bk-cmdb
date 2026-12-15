@@ -19,9 +19,9 @@ spec:
         - -f
         - {{ .Values.bkai.packagePath | quote }}
         - --tenant-id
-        - {{ .Values.bkai.tenantId | quote }}
+        - {{ template "bk-cmdb.tenantID" . }}
         - --space
-        - {{ .Values.bkai.space | quote }}
+        - {{ printf "%s-%s" (include "bk-cmdb.tenantID" . | trim) .Values.bkai.space | quote }}
         - --confirm
         {{- if .Values.bkai.publish }}
         - --publish
@@ -45,6 +45,14 @@ spec:
           value: {{ .Values.common.apiGW.appCode | quote }}
         - name: BKAI_APP_SECRET
           value: {{ .Values.common.apiGW.appSecret | quote }}
+        - name: BKPAAS_MULTI_TENANT_MODE
+          value: {{ .Values.tenant.enableMultiTenantMode | quote }}
+        - name: BKAI_TENANT_ID
+          value: {{ template "bk-cmdb.tenantID" . }}
+        - name: BKPAAS_ADMIN_USERNAME
+          value: {{ .Values.bkAdminUsername | default "bk_admin" | quote }}
+        - name: BKAI_SPACE_ID
+          value: {{ printf "%s-%s" (include "bk-cmdb.tenantID" . | trim) .Values.bkai.space | quote }}
         resources:
           limits:
             cpu: 200m

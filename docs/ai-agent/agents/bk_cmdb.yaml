@@ -9,7 +9,7 @@ metadata:
 
 spec:
   user_scope: public
-  admins: []
+  generate_type: global
   prompt:
     type: inline
     content: |

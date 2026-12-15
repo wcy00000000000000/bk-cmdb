@@ -1776,10 +1776,8 @@ bkai:
     repository: blueking/bk-cmdb-aidev-init
     ## @param bkai.image.tag 镜像标签
     tag:
-  ## @param bkai.tenantId 目标租户
-  tenantId: system
-  ## @param bkai.space 目标空间 ID，多租户填写完整 ID
-  space: "system-bkaidev"
+  ## @param bkai.space 空间名。实际空间 ID 为 {默认租户}-空间名，单租户 default-bkaidev，多租户 system-bkaidev
+  space: bkaidev
   ## @param bkai.packagePath 镜像内 bkai.yaml 路径
   packagePath: /bk-cmdb/bkai.yaml
   ## @param bkai.publish 是否在同步后发布智能体
