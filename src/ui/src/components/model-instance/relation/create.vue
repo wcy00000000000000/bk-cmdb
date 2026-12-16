@@ -600,7 +600,7 @@
           },
           page: this.page
         }
-        return hostSearchService.getHosts({
+        return hostSearchService.getResourceHosts({
           params: hostParams,
           config
         })
