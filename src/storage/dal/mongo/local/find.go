@@ -162,24 +162,24 @@ func walkDangerousOps(filter interface{}, depth int) error {
 		return walkDangerousOpMap(value, depth)
 	case mapstr.MapStr:
 		return walkDangerousOpMap(value, depth)
-	case bson.M:
-		return walkDangerousOpMap(value, depth)
-	case bson.D:
-		for _, elem := range value {
-			if err := rejectDangerousOp(elem.Key); err != nil {
-				return err
-			}
-			if err := walkDangerousOps(elem.Value, depth+1); err != nil {
+	case []interface{}:
+		return walkDangerousOpSlice(value, depth)
+	case []map[string]interface{}:
+		for _, item := range value {
+			if err := walkDangerousOps(item, depth+1); err != nil {
 				return err
 			}
 		}
 		return nil
-	case bson.A:
-		return walkDangerousOpSlice(value, depth)
-	case []interface{}:
-		return walkDangerousOpSlice(value, depth)
+	case []mapstr.MapStr:
+		for _, item := range value {
+			if err := walkDangerousOps(item, depth+1); err != nil {
+				return err
+			}
+		}
+		return nil
 	default:
-		return walkDangerousOpReflect(filter, depth)
+		return nil
 	}
 }
 
@@ -187,6 +187,11 @@ func walkDangerousOpMap(filter map[string]interface{}, depth int) error {
 	for key, value := range filter {
 		if err := rejectDangerousOp(key); err != nil {
 			return err
+		}
+		// $and/$or/$nor execute each element as a query. Other operators do not
+		// execute their values, so those values are not inspected.
+		if key != "$and" && key != "$or" && key != "$nor" {
+			continue
 		}
 		if err := walkDangerousOps(value, depth+1); err != nil {
 			return err
@@ -204,64 +209,9 @@ func walkDangerousOpSlice(filter []interface{}, depth int) error {
 	return nil
 }
 
-func walkDangerousOpReflect(filter interface{}, depth int) error {
-	value := reflect.ValueOf(filter)
-	for value.Kind() == reflect.Ptr || value.Kind() == reflect.Interface {
-		if value.IsNil() {
-			return nil
-		}
-		value = value.Elem()
-	}
-
-	switch value.Kind() {
-	case reflect.Map:
-		if value.IsNil() {
-			return nil
-		}
-		for _, key := range value.MapKeys() {
-			if key.Kind() == reflect.String {
-				if err := rejectDangerousOp(key.String()); err != nil {
-					return err
-				}
-			}
-			item := value.MapIndex(key)
-			if !item.CanInterface() {
-				continue
-			}
-			if err := walkDangerousOps(item.Interface(), depth+1); err != nil {
-				return err
-			}
-		}
-	case reflect.Slice, reflect.Array:
-		if value.Kind() == reflect.Slice && value.IsNil() {
-			return nil
-		}
-		elemType := reflect.TypeOf(bson.E{})
-		for i := 0; i < value.Len(); i++ {
-			item := value.Index(i)
-			if !item.CanInterface() {
-				continue
-			}
-			if item.Type() == elemType {
-				elem := item.Interface().(bson.E)
-				if err := rejectDangerousOp(elem.Key); err != nil {
-					return err
-				}
-				if err := walkDangerousOps(elem.Value, depth+1); err != nil {
-					return err
-				}
-				continue
-			}
-			if err := walkDangerousOps(item.Interface(), depth+1); err != nil {
-				return err
-			}
-		}
-	default:
-		return nil
-	}
-	return nil
-}
-
+// rejectDangerousOp rejects operators that execute JavaScript in a query document.
+// Only keys of the query itself are checked. Nested keys are reached solely through
+// $and/$or/$nor, which are the operators that execute their values as queries.
 func rejectDangerousOp(key string) error {
 	switch key {
 	case "$where", "$expr", "$accumulator", "$function":

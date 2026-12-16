@@ -55,7 +55,8 @@ type ApiServerClientInterface interface {
 	UpdateBizCustomField(ctx context.Context, bizID, id int64, h http.Header, params mapstr.MapStr) error
 	DeleteObjectAtt(ctx context.Context, objID string, h http.Header) (resp *metadata.Response, err error)
 	GetObjectAttr(ctx context.Context, h http.Header, params mapstr.MapStr) (resp *metadata.ObjectAttrResult, err error)
-	GetHostData(ctx context.Context, h http.Header, params mapstr.MapStr) (resp *metadata.QueryInstResult, err error)
+	GetHostDataWithBiz(ctx context.Context, h http.Header, params mapstr.MapStr) (*metadata.QueryInstResult, error)
+	GetHostDataForResource(ctx context.Context, h http.Header, params mapstr.MapStr) (*metadata.QueryInstResult, error)
 	ListHostWithoutApp(ctx context.Context, h http.Header,
 		option metadata.ListHostsWithNoBizParameter) (resp *metadata.ListHostWithoutAppResponse, err error)
 	GetObjectGroup(ctx context.Context, h http.Header, objID string, params mapstr.MapStr) (

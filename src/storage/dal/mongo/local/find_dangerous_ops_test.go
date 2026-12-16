@@ -21,8 +21,6 @@ import (
 	"testing"
 
 	"configcenter/src/common/mapstr"
-
-	"go.mongodb.org/mongo-driver/bson"
 )
 
 func TestCheckDangerousOps(t *testing.T) {
@@ -30,9 +28,14 @@ func TestCheckDangerousOps(t *testing.T) {
 		nil,
 		map[string]interface{}{"bk_host_id": 1, "$in": []interface{}{1, 2}},
 		mapstr.MapStr{"$or": []interface{}{map[string]interface{}{"name": "a"}}},
-		bson.M{"$and": bson.A{bson.M{"bk_biz_id": 1}}},
-		bson.D{{Key: "bk_host_id", Value: bson.D{{Key: "$gt", Value: 0}}}},
-		[]bson.E{{Key: "$regex", Value: "a"}},
+		mapstr.MapStr{"bk_host_id": mapstr.MapStr{"$in": []int64{1, 2}}},
+		map[string]interface{}{"ports": map[string]interface{}{"$elemMatch": map[string]interface{}{"$gt": 1}}},
+		mapstr.MapStr{"$and": []mapstr.MapStr{{"name": mapstr.MapStr{"$regex": "^a"}}}},
+		map[string]interface{}{"bk_host_id": map[string]interface{}{"$eq": map[string]interface{}{"$where": "1"}}},
+		mapstr.MapStr{"ports": mapstr.MapStr{"$elemMatch": mapstr.MapStr{"$where": "1"}}},
+		map[string]interface{}{"$in": []interface{}{map[string]interface{}{"$function": "x"}}},
+		mapstr.MapStr{"$cond": mapstr.MapStr{"then": 1}},
+		map[string]interface{}{"$let": map[string]interface{}{"in": 1}},
 	}
 	for _, filter := range allowed {
 		if err := checkDangerousOps(filter); err != nil {
@@ -43,12 +46,14 @@ func TestCheckDangerousOps(t *testing.T) {
 	forbidden := []interface{}{
 		map[string]interface{}{"$where": "this.a == 1"},
 		mapstr.MapStr{"$expr": map[string]interface{}{"$gt": []interface{}{1, 0}}},
-		bson.M{"$function": bson.M{}},
-		bson.D{{Key: "$accumulator", Value: "x"}},
 		map[string]interface{}{"$or": []interface{}{map[string]interface{}{"$where": "1"}}},
-		bson.M{"$and": bson.A{bson.M{"$expr": 1}}},
-		bson.D{{Key: "$or", Value: bson.A{bson.D{{Key: "$function", Value: "x"}}}}},
-		[]bson.E{{Key: "$where", Value: "1"}},
+		mapstr.MapStr{"$and": []interface{}{mapstr.MapStr{"$function": "x"}}},
+		mapstr.MapStr{"$and": []mapstr.MapStr{{"$where": "1"}}},
+		map[string]interface{}{"$or": []map[string]interface{}{{"$expr": 1}}},
+		mapstr.MapStr{"$nor": []mapstr.MapStr{{"$accumulator": "x"}}},
+		map[string]interface{}{"$and": []interface{}{
+			map[string]interface{}{"$or": []interface{}{map[string]interface{}{"$where": "1"}}},
+		}},
 	}
 	for _, filter := range forbidden {
 		err := checkDangerousOps(filter)

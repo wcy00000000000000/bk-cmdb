@@ -50,6 +50,16 @@ func (s *Service) ListHostFavourites(ctx *rest.Contexts) {
 		ctx.RespAutoError(err)
 		return
 	}
+
+	if len(query.Condition) > 0 {
+		for key := range query.Condition {
+			if key != common.BKAppIDField && key != common.HostFavoriteType {
+				ctx.RespAutoError(ctx.Kit.CCError.CCErrorf(common.CCErrCommParamsInvalid, "condition"))
+				return
+			}
+		}
+
+	}
 	result, err := s.CoreAPI.CoreService().Host().ListHostFavourites(ctx.Kit.Ctx, ctx.Kit.User, ctx.Kit.Header, query)
 	if err != nil {
 		blog.Errorf("GetHostFavourites http do error,err:%s,input:%+v,rid:%s", err.Error(), query, ctx.Kit.Rid)

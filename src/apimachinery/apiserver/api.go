@@ -200,12 +200,29 @@ func (a *apiServer) GetObjectAttr(ctx context.Context, h http.Header,
 	return
 }
 
-// GetHostData TODO
-func (a *apiServer) GetHostData(ctx context.Context, h http.Header,
+// GetHostDataWithBiz get host data with biz
+func (a *apiServer) GetHostDataWithBiz(ctx context.Context, h http.Header,
 	params mapstr.MapStr) (resp *metadata.QueryInstResult, err error) {
 
 	resp = new(metadata.QueryInstResult)
 	subPath := "/findmany/hosts/search/with_biz"
+
+	err = a.client.Post().
+		WithContext(ctx).
+		Body(params).
+		SubResourcef(subPath).
+		WithHeaders(h).
+		Do().
+		IntoCmdbResp(resp)
+	return
+}
+
+// GetHostDataForResource get host data for resource pool hosts
+func (a *apiServer) GetHostDataForResource(ctx context.Context, h http.Header,
+	params mapstr.MapStr) (resp *metadata.QueryInstResult, err error) {
+
+	resp = new(metadata.QueryInstResult)
+	subPath := "/findmany/hosts/search/resource"
 
 	err = a.client.Post().
 		WithContext(ctx).

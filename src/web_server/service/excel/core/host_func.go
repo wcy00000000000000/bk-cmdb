@@ -93,7 +93,22 @@ func (d *Client) GetHost(kit *rest.Kit, cond interface{}) ([]mapstr.MapStr, erro
 		blog.Errorf("get host but condition parse failed, condition: %v, rid: %s", cond, kit.Rid)
 		return nil, errors.New("get host but condition parse failed")
 	}
-	result, err := d.ApiClient.GetHostData(kit.Ctx, kit.Header, hostCond)
+
+	var result *metadata.QueryInstResult
+	var err error
+	bizID, exists := hostCond[common.BKAppIDField]
+	if exists {
+		bizID, err = util.GetIntByInterface(bizID)
+		if err != nil {
+			return nil, fmt.Errorf("get host but parse biz id condition failed, err: %v", err)
+		}
+	}
+	if exists && bizID != 0 {
+		result, err = d.ApiClient.GetHostDataWithBiz(kit.Ctx, kit.Header, hostCond)
+	} else {
+		result, err = d.ApiClient.GetHostDataForResource(kit.Ctx, kit.Header, hostCond)
+	}
+
 	if err != nil {
 		blog.Errorf("get host failed, condition: %+v, err: %+v, rid: %s", cond, err, kit.Rid)
 		return nil, err
