@@ -395,11 +395,14 @@ func (s *Service) retryInsertDuplicateHosts(kit *rest.Kit, hostInfos []map[strin
 	}
 
 	newKit := kit.NewKit()
-	removeErr := s.RemoveRedundantHost(newKit, hostInfos)
+	hasDefaultAreaHost, removeErr := s.RemoveRedundantHost(newKit, hostInfos)
 	if removeErr != nil {
 		blog.Errorf("remove redundant host failed, err: %v, hostList: %#v, rid: %s", removeErr, hostInfos,
 			kit.Rid)
 		return removeErr
+	}
+	if !hasDefaultAreaHost {
+		return err
 	}
 
 	err = handler(newKit)
@@ -496,13 +499,14 @@ func (s *Service) AddHostByExcel(ctx *rest.Contexts) {
 	ctx.RespEntity(retData)
 }
 
-// RemoveRedundantHost remove host which not exist in host table
-func (s *Service) RemoveRedundantHost(kit *rest.Kit, hostInfo []map[string]interface{}) error {
+// RemoveRedundantHost remove host which not exist in host table.
+// The returned bool indicates whether there are default cloud area hosts to clean.
+func (s *Service) RemoveRedundantHost(kit *rest.Kit, hostInfo []map[string]interface{}) (bool, error) {
 	hosts := make([]meta.DefaultAreaHost, 0)
 	for _, item := range hostInfo {
 		needDeal, err := instlogics.IsDefaultAreaStaticHost(item)
 		if err != nil {
-			return err
+			return false, err
 		}
 		if !needDeal {
 			continue
@@ -514,7 +518,7 @@ func (s *Service) RemoveRedundantHost(kit *rest.Kit, hostInfo []map[string]inter
 
 		if !isIPExist && !isIPV6Exist {
 			blog.Errorf("invalid default area host, ip and ipv6 is not exist, rid: %s", kit.Rid)
-			return kit.CCError.CCErrorf(common.CCErrCommParamsInvalid, "bk_host_innerip")
+			return false, kit.CCError.CCErrorf(common.CCErrCommParamsInvalid, "bk_host_innerip")
 		}
 
 		host := meta.DefaultAreaHost{}
@@ -522,7 +526,7 @@ func (s *Service) RemoveRedundantHost(kit *rest.Kit, hostInfo []map[string]inter
 			ipArr, err := meta.ConvHostSpecialStrFieldToArray(common.BKHostInnerIPField, ip)
 			if err != nil {
 				blog.Errorf("host inner ip is invalid for array, err: %v, rid: %s", err, kit.Rid)
-				return err
+				return false, err
 			}
 
 			host.InnerIP = ipArr
@@ -531,7 +535,7 @@ func (s *Service) RemoveRedundantHost(kit *rest.Kit, hostInfo []map[string]inter
 			ipV6Arr, err := meta.ConvHostSpecialStrFieldToArray(common.BKHostInnerIPv6Field, ipv6)
 			if err != nil {
 				blog.Errorf("host inner ipV6 is invalid for array, err: %v, rid: %s", err, kit.Rid)
-				return err
+				return false, err
 			}
 
 			host.InnerIPv6 = ipV6Arr
@@ -540,8 +544,7 @@ func (s *Service) RemoveRedundantHost(kit *rest.Kit, hostInfo []map[string]inter
 	}
 
 	if len(hosts) == 0 {
-		blog.Errorf("remove default area host, but hosts is empty, rid: %s", kit.Rid)
-		return kit.CCError.CCError(common.CCErrDefaultAreaHostIPExist)
+		return false, nil
 	}
 
 	delRedDefaultAreaHostOption := &meta.DelRedundantDefaultAreaHostsOption{
@@ -551,10 +554,10 @@ func (s *Service) RemoveRedundantHost(kit *rest.Kit, hostInfo []map[string]inter
 	err := s.CoreAPI.CoreService().Host().DelRedundantDefaultAreaHosts(kit.Ctx, kit.Header, delRedDefaultAreaHostOption)
 	if err != nil {
 		blog.Errorf("remove default area host failed, err: %v, hosts: %+v, rid: %s", err, hosts, kit.Rid)
-		return err
+		return false, err
 	}
 
-	return nil
+	return true, nil
 }
 
 // AddHostToResourcePool TODO

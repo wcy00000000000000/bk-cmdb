@@ -192,7 +192,7 @@ func GetTenantCustomObjects(kit *rest.Kit, db dal.DB) ([]metadata.Object, error)
 		common.BKInnerObjIDHost, common.BKInnerObjIDProc, common.BKInnerObjIDPlat,
 	}
 	for _, association := range associations {
-		if !metadata.IsCommon(association.ObjectID) {
+		if association.ObjectID != "" {
 			excludeObjIDs = append(excludeObjIDs, association.ObjectID)
 		}
 	}
@@ -202,7 +202,7 @@ func GetTenantCustomObjects(kit *rest.Kit, db dal.DB) ([]metadata.Object, error)
 	condition := map[string]interface{}{
 		common.BKIsPre: false,
 		common.BKObjIDField: map[string]interface{}{
-			common.BKDBNIN: excludeObjIDs,
+			common.BKDBNIN: util.StrArrayUnique(excludeObjIDs),
 		},
 	}
 	if err := db.Table(common.BKTableNameObjDes).Find(condition).All(kit.Ctx, &objects); err != nil {

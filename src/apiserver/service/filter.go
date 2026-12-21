@@ -526,11 +526,6 @@ func (s *service) JwtFilter() func(req *restful.Request, resp *restful.Response,
 			return
 		}
 
-		// iam pull resource callback need to keep Authorization header for authorization
-		if req.Request.URL.Path == findResourceAuthPath {
-			header.Set("Authorization", req.Request.Header.Get("Authorization"))
-		}
-
 		req.Request.Header = header
 		fchain.ProcessFilter(req, resp)
 		return

@@ -455,26 +455,6 @@ func withCascade(req *rest.Request, cascade []CascadeDep) *rest.Request {
 	return req.WithParam(cascadeParam, strings.Join(deps, ","))
 }
 
-// GetSystemToken get system token from iam, used to validate if request is from iam
-func (i *iam) GetSystemToken(ctx context.Context, header http.Header) (string, error) {
-	h, err := user.SetBKAuthHeader(ctx, i.service.Config, header, i.userCli)
-	if err != nil {
-		return "", err
-	}
-
-	subPath := "/api/v1/open/model/systems/%s/auth-token/"
-	data, err := handleIamResp[systemAuthToken](i.service.Client.Get().
-		SubResourcef(subPath, types.SystemIDCMDB).
-		WithContext(ctx).
-		WithHeaders(h).
-		Body(nil).
-		Do())
-	if err != nil {
-		return "", err
-	}
-	return data.AuthToken, nil
-}
-
 // HybridPlan get the hybrid(RBAC+ABAC) authorization plan of one action.
 func (i *iam) HybridPlan(ctx context.Context, header http.Header, req *PlanReq) (*operator.Plan, error) {
 	h, err := user.SetBKAuthHeader(ctx, i.service.Config, header, i.userCli)

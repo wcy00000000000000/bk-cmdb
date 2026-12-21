@@ -38,8 +38,6 @@ type ClientI interface {
 	GetSystem(ctx context.Context, header http.Header) (*System, error)
 	// UpdateSystem update cmdb system info in IAM
 	UpdateSystem(ctx context.Context, header http.Header, sys *System) error
-	// GetSystemToken get cmdb system auth token from IAM
-	GetSystemToken(ctx context.Context, header http.Header) (string, error)
 
 	// ListResourceTypes list resource types by page
 	ListResourceTypes(ctx context.Context, header http.Header, page, pageSize int64) (*ListResourceTypesData, error)

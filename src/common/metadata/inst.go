@@ -53,7 +53,7 @@ type ModuleInst struct {
 	SetTemplateID     int64  `bson:"set_template_id" json:"set_template_id" field:"set_template_id" mapstructure:"set_template_id"`
 	Default           int64  `bson:"default" json:"default" field:"default" mapstructure:"default"`
 	HostApplyEnabled  bool   `bson:"host_apply_enabled" json:"host_apply_enabled" field:"host_apply_enabled" mapstructure:"host_apply_enabled"`
-	CreatedBy string `bson:"bk_created_by" json:"bk_created_by" field:"bk_created_by" mapstructure:"bk_created_by"`
+	CreatedBy         string `bson:"bk_created_by" json:"bk_created_by" field:"bk_created_by" mapstructure:"bk_created_by"`
 	CreateTime        Time   `bson:"create_time" json:"create_time"`
 	LastTime          Time   `bson:"last_time" json:"last_time"`
 }
@@ -424,6 +424,20 @@ func (f *SearchInstanceFilter) GetCond() (map[string]interface{}, error) {
 	}
 
 	return mgoFilter, nil
+}
+
+// SearchMainlineInstanceFilter search custom mainline model instances in a business.
+type SearchMainlineInstanceFilter struct {
+	BizID                int64 `json:"bk_biz_id"`
+	SearchInstanceFilter `json:",inline"`
+}
+
+// Validate validates the search filter struct
+func (f *SearchMainlineInstanceFilter) Validate() (string, error) {
+	if f.BizID <= 0 {
+		return common.BKAppIDField, fmt.Errorf("invalid biz id")
+	}
+	return f.SearchInstanceFilter.Validate()
 }
 
 // CountInstanceFilter count model instance request struct

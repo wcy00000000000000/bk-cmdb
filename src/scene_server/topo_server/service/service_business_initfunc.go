@@ -278,6 +278,9 @@ func (s *Service) initBusinessInst(web *restful.WebService) {
 		Handler: s.SearchObjectInstances})
 	utility.AddHandler(rest.Action{Verb: http.MethodPost, Path: "/count/instances/object/{bk_obj_id}",
 		Handler: s.CountObjectInstances})
+	utility.AddHandler(rest.Action{Verb: http.MethodPost, Path: "/search/mainline/instances/object/{bk_obj_id}",
+		Handler: s.SearchMainlineObjInst,
+	})
 
 	utility.AddToRestfulWebService(web)
 }

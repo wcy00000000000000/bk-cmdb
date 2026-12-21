@@ -78,9 +78,9 @@ func (u *URLPath) WithTopo(req *restful.Request) (isHit bool) {
 	topoRoot := "/topo/v3"
 	from, to := rootPath, topoRoot
 
-	topoPrefixes := []string{"/search/instances", "/count/instances", "/search/instance_associations",
-		"/count/instance_associations", "/topo/", "/identifier/", "/inst/", "/module/", "/object/", "/set/",
-		"/find/audit", "/find/inst_audit"}
+	topoPrefixes := []string{"/search/instances", "/count/instances", "/search/mainline/instances",
+		"/search/instance_associations", "/count/instance_associations", "/topo/",
+		"/identifier/", "/inst/", "/module/", "/object/", "/set/", "/find/audit", "/find/inst_audit"}
 
 	for _, prefix := range topoPrefixes {
 		if strings.HasPrefix(string(*u), rootPath+prefix) {

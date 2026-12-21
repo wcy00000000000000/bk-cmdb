@@ -46,7 +46,7 @@ func GetCustomObjects(ctx context.Context, header http.Header, client apimachine
 		common.BKInnerObjIDHost, common.BKInnerObjIDProc, common.BKInnerObjIDPlat,
 	}
 	for _, association := range assoRsp.Info {
-		if !metadata.IsCommon(association.ObjectID) {
+		if association.ObjectID != "" {
 			excludedObjIDs = append(excludedObjIDs, association.ObjectID)
 		}
 	}

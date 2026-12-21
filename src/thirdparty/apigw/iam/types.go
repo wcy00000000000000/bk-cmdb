@@ -232,11 +232,6 @@ type ListRolesData struct {
 	Results []Role `json:"results"`
 }
 
-// systemAuthToken is the auth token of the cmdb system, which is used to validate if the request is from IAM
-type systemAuthToken struct {
-	AuthToken string `json:"auth_token"`
-}
-
 // SubjectType is the authorized subject type.
 type SubjectType string
 

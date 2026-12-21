@@ -19,7 +19,10 @@ package service
 import (
 	"strconv"
 
+	"configcenter/pkg/filter"
 	"configcenter/pkg/inst/logics"
+	filtertools "configcenter/pkg/tools/filter"
+	"configcenter/src/ac/meta"
 	"configcenter/src/common"
 	"configcenter/src/common/blog"
 	"configcenter/src/common/condition"
@@ -518,6 +521,69 @@ func (s *Service) CountObjectInstances(ctx *rest.Contexts) {
 	result, err := s.Logics.InstOperation().CountObjectInstances(ctx.Kit, objID, input)
 	if err != nil {
 		blog.Errorf("count object[%s] instances failed, err: %v, rid: %s", objID, err, ctx.Kit.Rid)
+		ctx.RespAutoError(err)
+		return
+	}
+
+	ctx.RespEntity(result)
+}
+
+// SearchMainlineObjInst searches custom mainline model instances in a business.
+func (s *Service) SearchMainlineObjInst(ctx *rest.Contexts) {
+	objID := ctx.Request.PathParameter(common.BKObjIDField)
+	if common.IsInnerModel(objID) {
+		ctx.RespAutoError(ctx.Kit.CCError.CCError(common.CCErrCommForbiddenOperateInnerModelInstanceWithCommonAPI))
+		return
+	}
+
+	isMainline, err := s.Logics.AssociationOperation().IsMainlineObject(ctx.Kit, objID)
+	if err != nil {
+		blog.Errorf("check object(%s) is mainline failed, err: %v, rid: %s", objID, err, ctx.Kit.Rid)
+		ctx.RespAutoError(err)
+		return
+	}
+	if !isMainline {
+		ctx.RespAutoError(ctx.Kit.CCError.CCErrorf(common.CCErrCommParamsInvalid, common.BKObjIDField))
+		return
+	}
+
+	input := new(metadata.SearchMainlineInstanceFilter)
+	if err = ctx.DecodeInto(input); err != nil {
+		ctx.RespAutoError(err)
+		return
+	}
+	input.ObjectID = objID
+
+	if invalidKey, err := input.Validate(); err != nil {
+		blog.Errorf("validate search mainline instances input failed, err: %v, rid: %s", err, ctx.Kit.Rid)
+		ctx.RespAutoError(ctx.Kit.CCError.CCErrorf(common.CCErrCommParamsInvalid, invalidKey))
+		return
+	}
+
+	// authorize
+	authRes := meta.ResourceAttribute{Basic: meta.Basic{Type: meta.Business, Action: meta.ViewBusinessResource,
+		InstanceID: input.BizID}}
+	if resp, authorized := s.AuthManager.Authorize(ctx.Kit, authRes); !authorized {
+		ctx.RespNoAuth(resp)
+		return
+	}
+
+	ctx.SetReadPreference(common.SecondaryPreferredMode)
+
+	instFilter := &input.SearchInstanceFilter
+	cond, err := filtertools.And(filtertools.GenAtomFilter(common.BKAppIDField, filter.Equal, input.BizID),
+		instFilter.Conditions)
+	if err != nil {
+		blog.Errorf("merge biz conditions failed, err: %v, rid: %s", err, ctx.Kit.Rid)
+		ctx.RespAutoError(ctx.Kit.CCError.CCErrorf(common.CCErrCommParamsInvalid, "conditions"))
+		return
+	}
+	instFilter.Conditions = cond
+
+	result, err := s.Logics.InstOperation().SearchObjectInstances(ctx.Kit, objID, instFilter)
+	if err != nil {
+		blog.Errorf("search mainline object[%s] instances failed, bizID: %d, err: %v, rid: %s",
+			objID, input.BizID, err, ctx.Kit.Rid)
 		ctx.RespAutoError(err)
 		return
 	}

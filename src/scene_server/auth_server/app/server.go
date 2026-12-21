@@ -48,8 +48,8 @@ func Run(ctx context.Context, cancel context.CancelFunc, op *options.ServerOptio
 	input := &backbone.BackboneParameter{
 		ConfigUpdate: authServer.onAuthConfigUpdate,
 		ConfigPath:   op.ServConf.ExConfig,
-		SrvRegdiscv: backbone.SrvRegdiscv{Zk: op.ServConf.Zk},
-		SrvInfo: svrInfo,
+		SrvRegdiscv:  backbone.SrvRegdiscv{Zk: op.ServConf.Zk},
+		SrvInfo:      svrInfo,
 	}
 	engine, err := backbone.NewBackbone(ctx, input)
 	if err != nil {
@@ -79,7 +79,7 @@ func Run(ctx context.Context, cancel context.CancelFunc, op *options.ServerOptio
 			return fmt.Errorf("new authorize failed, err: %v", err)
 		}
 
-		authServer.Service = service.NewAuthService(engine, apigwcli.Client().Iam(), lgc, authorizer, authServer.Config)
+		authServer.Service = service.NewAuthService(engine, lgc, authorizer, authServer.Config)
 		break
 	}
 

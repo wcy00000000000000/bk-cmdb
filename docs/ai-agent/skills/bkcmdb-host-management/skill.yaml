@@ -7,6 +7,3 @@ metadata:
 spec:
   generate_type: global
   is_public: false
-  tag_names:
-    - cmdb
-    - bkcmdb

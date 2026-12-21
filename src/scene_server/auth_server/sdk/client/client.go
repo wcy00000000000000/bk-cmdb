@@ -27,7 +27,6 @@ import (
 
 // Interface TODO
 type Interface interface {
-	GetSystemToken(ctx context.Context, header http.Header) (string, error)
 	// HybridPlan get the authorization condition of one action
 	HybridPlan(ctx context.Context, header http.Header, req *iam.PlanReq) (*operator.Plan, error)
 	// HybridPlanByActions get the authorization conditions of multiple actions

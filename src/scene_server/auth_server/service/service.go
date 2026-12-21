@@ -18,16 +18,13 @@
 package service
 
 import (
-	"context"
 	"net/http"
-	"time"
 
 	"configcenter/pkg/tenant/tools"
 	iamtypes "configcenter/src/ac/iam/types"
 	"configcenter/src/common"
 	"configcenter/src/common/auth"
 	"configcenter/src/common/backbone"
-	"configcenter/src/common/blog"
 	httpheader "configcenter/src/common/http/header"
 	"configcenter/src/common/http/rest"
 	"configcenter/src/common/metadata"
@@ -36,7 +33,6 @@ import (
 	"configcenter/src/scene_server/auth_server/app/options"
 	"configcenter/src/scene_server/auth_server/logics"
 	sdkauth "configcenter/src/scene_server/auth_server/sdk/auth"
-	"configcenter/src/scene_server/auth_server/sdk/client"
 	"configcenter/src/scene_server/auth_server/types"
 	"configcenter/src/thirdparty/logplatform/opentelemetry"
 
@@ -46,18 +42,16 @@ import (
 // AuthService TODO
 type AuthService struct {
 	engine     *backbone.Engine
-	iamClient  client.Interface
 	lgc        *logics.Logics
 	authorizer sdkauth.Authorizer
 	config     *options.Config
 }
 
 // NewAuthService TODO
-func NewAuthService(engine *backbone.Engine, iamClient client.Interface, lgc *logics.Logics,
-	authorizer sdkauth.Authorizer, config *options.Config) *AuthService {
+func NewAuthService(engine *backbone.Engine, lgc *logics.Logics, authorizer sdkauth.Authorizer,
+	config *options.Config) *AuthService {
 	return &AuthService{
 		engine:     engine,
-		iamClient:  iamClient,
 		lgc:        lgc,
 		authorizer: authorizer,
 		config:     config,
@@ -80,24 +74,6 @@ func (s *AuthService) checkRequestFromIamFilter() func(req *restful.Request, res
 			return
 		}
 		httpheader.SetTenantID(req.Request.Header, tenantID)
-
-		isAuthorized, err := checkRequestAuthorization(s.iamClient, req.Request)
-		if err != nil {
-			rsp := metadata.BkBaseResp{
-				Code:    types.InternalServerErrorCode,
-				Message: err.Error(),
-			}
-			_ = resp.WriteAsJson(rsp)
-			return
-		}
-		if !isAuthorized {
-			rsp := metadata.BkBaseResp{
-				Code:    types.UnauthorizedErrorCode,
-				Message: "request not from iam",
-			}
-			_ = resp.WriteAsJson(rsp)
-			return
-		}
 
 		// use iam request id as cc rid
 		rid := req.Request.Header.Get(iamtypes.IamRequestHeader)
@@ -125,42 +101,11 @@ func (s *AuthService) checkRequestFromIamFilter() func(req *restful.Request, res
 	}
 }
 
-var iamToken = struct {
-	token            string
-	tokenRefreshTime time.Time
-}{}
-
-func checkRequestAuthorization(iamClient client.Interface, req *http.Request) (bool, error) {
-	rid := req.Header.Get(iamtypes.IamRequestHeader)
-	name, pwd, ok := req.BasicAuth()
-	if !ok || name != iamtypes.SystemIDIAM {
-		blog.Errorf("request have no basic authorization, rid: %s", rid)
-		return false, nil
-	}
-	// if cached token is set within a minute, use it to check request authorization
-	if iamToken.token != "" && time.Since(iamToken.tokenRefreshTime) <= time.Minute && pwd == iamToken.token {
-		return true, nil
-	}
-	var err error
-	iamToken.token, err = iamClient.GetSystemToken(context.Background(), req.Header)
-	if err != nil {
-		blog.Errorf("check request authorization get system token failed, error: %s, rid: %s", err.Error(), rid)
-		return false, err
-	}
-	iamToken.tokenRefreshTime = time.Now()
-	if pwd == iamToken.token {
-		return true, nil
-	}
-	blog.Errorf("request password not match system token, rid: %s", rid)
-	return false, nil
-}
-
 // WebService TODO
 func (s *AuthService) WebService() *restful.Container {
 	api := new(restful.WebService)
 	api.Path("/auth/v3")
 	api.Filter(s.engine.Metric().RestfulMiddleWare)
-	// only allows iam to pull resource using these api
 	api.Filter(s.checkRequestFromIamFilter())
 	api.Produces(restful.MIME_JSON)
 

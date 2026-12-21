@@ -458,6 +458,9 @@ func (im *InstanceMainline) ConstructInstanceTopoTree(kit *rest.Kit, withDetail 
 		}
 
 		parentObjectID := im.objectParentMap[topoInstance.ObjectID]
+		if topoInstance.ObjectID == common.BKInnerObjIDSet && topoInstance.Default == int64(common.DefaultResSetFlag) {
+			parentObjectID = common.BKInnerObjIDApp
+		}
 		parentKey := fmt.Sprintf("%s:%d", parentObjectID, topoInstance.ParentInstanceID)
 		if _, exist := topoInstanceNodeMap[parentKey]; !exist {
 			parentInstance, needSkip, err := im.getParentInstance(kit, parentObjectID, parentKey,
@@ -510,7 +513,7 @@ func (im *InstanceMainline) getParentInstance(kit *rest.Kit, parentObjectID stri
 	parentInstance, exist := im.instanceMap[parentKey]
 	if !exist {
 		// 空闲机池 是一种特殊的set，它用来包含空闲机和故障机两个模块，它的父节点直接是业务（不论是否有自定义层级）
-		if topoInstance.ObjectID == common.BKInnerObjIDSet && im.bkBizID == topoInstance.ParentInstanceID {
+		if topoInstance.ObjectID == common.BKInnerObjIDSet && topoInstance.Default == int64(common.DefaultResSetFlag) {
 			parentObjectID = common.BKInnerObjIDApp
 			parentKey = fmt.Sprintf("%s:%d", parentObjectID, im.bkBizID)
 			parentInstance, exist = im.instanceMap[parentKey]
