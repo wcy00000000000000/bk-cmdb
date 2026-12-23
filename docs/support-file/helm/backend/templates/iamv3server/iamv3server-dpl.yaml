@@ -17,7 +17,7 @@ spec:
     metadata:
       labels:
         {{- include "common.labels.standard" . | nindent 8 }}
-        values-hash: "{{ printf "%s%s%s%s%s%s%s%s%s" (toYaml .Values.iamv3server) (toYaml .Values.common.monitor) (toYaml .Values.common.openTelemetry) (toYaml .Values.common.tls) (toYaml .Values.common.apiGW) (toYaml .Values.tenant) (toYaml .Values.kms) .Values.bkAdminUsername .Values.bkIamApiGatewayUrl | sha256sum | trunc 63 }}"
+        values-hash: "{{ printf "%s%s%s%s%s%s%s" (toYaml .Values.iamv3server) (toYaml .Values.common.monitor) (toYaml .Values.common.openTelemetry) (toYaml .Values.common.tls) (toYaml .Values.tenant) (toYaml .Values.kms) .Values.bkAdminUsername | sha256sum | trunc 63 }}"
         component: iamv3server
       {{- with .Values.iamv3server.podAnnotations }}
       annotations:

@@ -38,17 +38,17 @@ data:
       password: {{ include "cmdb.kms.value" (dict "enabled" .Values.kms.enabled "value" .Values.common.tls.password) }}
     bkAdminUsername: {{ .Values.bkAdminUsername }}
     apiGW:
-      bkUserApiGatewayUrl: {{ .Values.bkUserApiGatewayUrl }}
-      bkIamApiGatewayUrl: {{ .Values.bkIamApiGatewayUrl }}
-      appCode: {{ include "cmdb.kms.value" (dict "enabled" .Values.kms.enabled "value" .Values.common.apiGW.appCode) }}
-      appSecret: {{ include "cmdb.kms.value" (dict "enabled" .Values.kms.enabled "value" .Values.common.apiGW.appSecret) }}
-      username: {{ .Values.common.apiGW.username }}
+      bkUserApiGatewayUrl: {{ required "iamv3server.bkUserApiGatewayUrl must be set to the bk-user api gateway" .Values.iamv3server.bkUserApiGatewayUrl }}
+      bkIamApiGatewayUrl: {{ required "iamv3server.bkIamApiGatewayUrl must be set to the IAM v3 api gateway" .Values.iamv3server.bkIamApiGatewayUrl }}
+      appCode: {{ include "cmdb.kms.value" (dict "enabled" .Values.kms.enabled "value" .Values.iamv3server.apiGW.appCode) }}
+      appSecret: {{ include "cmdb.kms.value" (dict "enabled" .Values.kms.enabled "value" .Values.iamv3server.apiGW.appSecret) }}
+      username: {{ .Values.iamv3server.apiGW.username }}
       tls:
-        insecureSkipVerify: {{ .Values.common.apiGW.tls.insecureSkipVerify }}
-        certFile: {{ .Values.common.apiGW.tls.certFile }}
-        keyFile: {{ .Values.common.apiGW.tls.keyFile }}
-        caFile: {{ .Values.common.apiGW.tls.caFile }}
-        password: {{ include "cmdb.kms.value" (dict "enabled" .Values.kms.enabled "value" .Values.common.apiGW.tls.password) }}
+        insecureSkipVerify: {{ .Values.iamv3server.apiGW.tls.insecureSkipVerify }}
+        certFile: {{ .Values.iamv3server.apiGW.tls.certFile }}
+        keyFile: {{ .Values.iamv3server.apiGW.tls.keyFile }}
+        caFile: {{ .Values.iamv3server.apiGW.tls.caFile }}
+        password: {{ include "cmdb.kms.value" (dict "enabled" .Values.kms.enabled "value" .Values.iamv3server.apiGW.tls.password) }}
     tenant:
       enableMultiTenantMode: {{ .Values.tenant.enableMultiTenantMode }}
       disableVerifyTenant: {{ .Values.tenant.disableVerifyTenant }}
