@@ -1,0 +1,28 @@
+{{- if and (hasKey .Values "iamv3server") .Values.iamv3server.enabled (hasKey .Values.iamv3server "ingress") .Values.iamv3server.ingress.enabled }}
+{{- $serviceName := printf "%s-iamv3" (include "bk-cmdb.fullname" .) -}}
+{{- $servicePort := .Values.iamv3server.service.externalPort -}}
+apiVersion: {{ include "common.capabilities.ingress.apiVersion" . }}
+kind: Ingress
+metadata:
+  name: {{ $serviceName }}
+  labels:
+{{ include "common.labels.standard" . | indent 4 }}
+  annotations:
+    {{- range $key, $value := .Values.iamv3server.ingress.annotations }}
+      {{ $key }}: {{ $value | quote }}
+    {{- end }}
+spec:
+  rules:
+    - host: {{ .Values.iamv3server.ingress.host }}
+      http:
+        paths:
+        - backend: {{ include "common.ingress.backend" (dict "serviceName" $serviceName "servicePort" $servicePort "context" $) | nindent 12 }}
+          path: /auth/v3
+          {{- if eq "true" (include "common.ingress.supportsPathType" .) }}
+          pathType: ImplementationSpecific
+          {{- end }}
+  {{- if .Values.iamv3server.ingress.tls }}
+  tls:
+{{ toYaml .Values.iamv3server.ingress.tls | indent 4 }}
+  {{- end -}}
+{{- end }}

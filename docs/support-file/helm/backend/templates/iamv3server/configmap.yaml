@@ -1,0 +1,55 @@
+{{- if and (hasKey .Values "iamv3server") .Values.iamv3server.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-iamv3server-configures
+data:
+  iamv3.yaml: |-
+    errors:
+      res: {{ .Values.iamv3server.errors }}
+    language:
+      res: {{ .Values.iamv3server.language }}
+    monitor:
+      pluginName: {{ .Values.common.monitor.pluginName }}
+      enableMonitor: {{ .Values.common.monitor.enabled }}
+      dataID: {{ .Values.common.monitor.dataId }}
+      queueSize: {{ .Values.common.monitor.queueSize }}
+      bkMonitorReportUrl: {{ .Values.common.monitor.bkMonitorReportUrl }}
+      accessToken: {{ include "cmdb.kms.value" (dict "enabled" .Values.kms.enabled "value" .Values.common.monitor.accessToken) }}
+      rateLimiter:
+        qps: {{ .Values.common.monitor.rateLimiter.qps }}
+        burst: {{ .Values.common.monitor.rateLimiter.burst }}
+    openTelemetry:
+      enable: {{ .Values.common.openTelemetry.enable }}
+      endpoint: {{ .Values.common.openTelemetry.endpoint }}
+      bkDataID: {{ .Values.common.openTelemetry.bkDataID }}
+      bkDataToken: {{ include "cmdb.kms.value" (dict "enabled" .Values.kms.enabled "value" .Values.common.openTelemetry.bkDataToken) }}
+      tls:
+        insecureSkipVerify: {{ .Values.common.openTelemetry.tls.insecureSkipVerify }}
+        certFile: {{ .Values.common.openTelemetry.tls.certFile }}
+        keyFile: {{ .Values.common.openTelemetry.tls.keyFile }}
+        caFile: {{ .Values.common.openTelemetry.tls.caFile }}
+        password: {{ include "cmdb.kms.value" (dict "enabled" .Values.kms.enabled "value" .Values.common.openTelemetry.tls.password) }}
+    tls:
+      insecureSkipVerify: {{ .Values.common.tls.insecureSkipVerify }}
+      certFile: {{ .Values.common.tls.certFile }}
+      keyFile: {{ .Values.common.tls.keyFile }}
+      caFile: {{ .Values.common.tls.caFile }}
+      password: {{ include "cmdb.kms.value" (dict "enabled" .Values.kms.enabled "value" .Values.common.tls.password) }}
+    bkAdminUsername: {{ .Values.bkAdminUsername }}
+    apiGW:
+      bkUserApiGatewayUrl: {{ .Values.bkUserApiGatewayUrl }}
+      bkIamApiGatewayUrl: {{ .Values.bkIamApiGatewayUrl }}
+      appCode: {{ include "cmdb.kms.value" (dict "enabled" .Values.kms.enabled "value" .Values.common.apiGW.appCode) }}
+      appSecret: {{ include "cmdb.kms.value" (dict "enabled" .Values.kms.enabled "value" .Values.common.apiGW.appSecret) }}
+      username: {{ .Values.common.apiGW.username }}
+      tls:
+        insecureSkipVerify: {{ .Values.common.apiGW.tls.insecureSkipVerify }}
+        certFile: {{ .Values.common.apiGW.tls.certFile }}
+        keyFile: {{ .Values.common.apiGW.tls.keyFile }}
+        caFile: {{ .Values.common.apiGW.tls.caFile }}
+        password: {{ include "cmdb.kms.value" (dict "enabled" .Values.kms.enabled "value" .Values.common.apiGW.tls.password) }}
+    tenant:
+      enableMultiTenantMode: {{ .Values.tenant.enableMultiTenantMode }}
+      disableVerifyTenant: {{ .Values.tenant.disableVerifyTenant }}
+{{- end }}

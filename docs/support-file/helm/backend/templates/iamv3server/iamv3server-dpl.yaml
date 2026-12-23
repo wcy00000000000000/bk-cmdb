@@ -1,0 +1,103 @@
+{{- if and (hasKey .Values "iamv3server") .Values.iamv3server.enabled }}
+{{- $imageTag := required "iamv3server.image.tag must be set independently from chart version" .Values.iamv3server.image.tag }}
+apiVersion: {{ template "common.capabilities.deployment.apiVersion" . }}
+kind: Deployment
+metadata:
+  name: "{{ template "bk-cmdb.fullname" . }}-iamv3server"
+  labels:
+    {{- include "common.labels.standard" . | nindent 4 }}
+    component: iamv3server
+spec:
+  replicas: {{ .Values.iamv3server.replicas }}
+  selector:
+    matchLabels:
+      {{- include "common.labels.matchLabels" . | nindent 6 }}
+      component: iamv3server
+  template:
+    metadata:
+      labels:
+        {{- include "common.labels.standard" . | nindent 8 }}
+        values-hash: "{{ printf "%s%s%s%s%s%s%s%s%s" (toYaml .Values.iamv3server) (toYaml .Values.common.monitor) (toYaml .Values.common.openTelemetry) (toYaml .Values.common.tls) (toYaml .Values.common.apiGW) (toYaml .Values.tenant) (toYaml .Values.kms) .Values.bkAdminUsername .Values.bkIamApiGatewayUrl | sha256sum | trunc 63 }}"
+        component: iamv3server
+      {{- with .Values.iamv3server.podAnnotations }}
+      annotations:
+        {{ toYaml . | indent 8 }}
+      {{- end }}
+    spec:
+      {{- include "cmdb.imagePullSecrets" . | nindent 6 }}
+      {{- include "cmdb.kms.serviceAccount" . | nindent 6 }}
+      containers:
+      - name: iamv3server
+        image: {{ .Values.image.registry }}/{{ .Values.iamv3server.image.repository }}:{{ $imageTag }}
+        imagePullPolicy: {{ .Values.image.pullPolicy }}
+        workingDir: {{ .Values.iamv3server.workDir }}
+        command:
+        - ./cmdb_iamv3server
+        - --addrport=$(POD_IP):{{ .Values.iamv3server.port }}
+        - --config={{ .Values.iamv3server.configDir }}/iamv3.yaml
+        - --regdiscv={{ include "cmdb.configAndServiceCenter.addr" . }}
+        - --env={{ .Values.serviceDiscoveryEnv }}
+        {{- if .Values.iamv3server.command.logDir }}
+        - --log-dir={{ .Values.iamv3server.command.logDir }}
+        {{- end }}
+        - --v={{ .Values.iamv3server.command.logLevel }}
+        - --logtostderr={{ .Values.iamv3server.command.logToStdErr }}
+        - "--enable-auth"
+        - {{ .Values.iamv3server.enableAuth | quote }}
+        {{- include "cmdb.configAndServiceCenter.certCommand" . | nindent 8 }}
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: {{ .Values.iamv3server.port }}
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 6
+          successThreshold: 1
+        readinessProbe:
+          httpGet:
+            path: /healthz
+            port: {{ .Values.iamv3server.port }}
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 6
+          successThreshold: 1
+        {{- if .Values.iamv3server.resources }}
+        resources: {{ toYaml .Values.iamv3server.resources | nindent 10 }}
+        {{- end }}
+        env:
+          - name: POD_IP
+            valueFrom:
+              fieldRef:
+                fieldPath: status.podIP
+          {{- include "cmdb.kms.env" . | nindent 10 }}
+        {{- if .Values.iamv3server.env -}}
+          {{ toYaml .Values.iamv3server.env | indent 10 }}
+        {{- end }}
+        ports:
+        - containerPort: {{ .Values.iamv3server.port }}
+        volumeMounts:
+          - name: configures
+            mountPath: {{ .Values.iamv3server.configDir }}
+          {{- include "cmdb.configAndServiceCenter.certVolumeMount" . | nindent 10 }}
+          {{- include "cmdb.kms.volumeMount" . | nindent 10 }}
+      volumes:
+        - name: configures
+          configMap:
+            name: {{ .Release.Name }}-iamv3server-configures
+        {{- include "cmdb.configAndServiceCenter.certVolume" . | nindent 8 }}
+        {{- include "cmdb.kms.volume" . | nindent 8 }}
+      {{- with .Values.iamv3server.nodeSelector }}
+      nodeSelector:
+      {{ toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.iamv3server.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.iamv3server.tolerations }}
+      tolerations:
+        {{ toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}

@@ -1,0 +1,49 @@
+## Independent values for the IAM v3 compatibility service.
+## This file is not loaded by default. Enable it only when IAM v3 callbacks still need to be served.
+##
+## helm upgrade --install bk-cmdb ./docs/support-file/helm/backend \
+##   -f docs/support-file/helm/backend/values.yaml \
+##   -f docs/support-file/helm/backend/values-iamv3.yaml
+
+iamv3server:
+  enabled: false
+  image:
+    repository: blueking/cmdb_iamv3server
+    ## Image tag is independent from Chart.AppVersion and must be set explicitly.
+    tag: "3.15.3-feature-iamv4-alpha3"
+  replicas: 1
+  ingress:
+    enabled: false
+    host: cmdb-iamv3.example.com
+    annotations:
+      kubernetes.io/ingress.class: nginx
+    tls:
+  service:
+    type: ClusterIP
+    ports:
+      - name: http
+        protocol: TCP
+        port: 80
+        targetPort: 80
+    externalPort: 80
+  port: 80
+  workDir: /data/cmdb/cmdb_iamv3server
+  configDir: /data/cmdb/cmdb_iamv3server/configure
+  errors: /data/cmdb/cmdb_iamv3server/conf/errors
+  language: /data/cmdb/cmdb_iamv3server/conf/language
+  enableAuth: true
+  command:
+    logDir: /data/cmdb/cmdb_iamv3server/logs
+    logLevel: 3
+    logToStdErr: false
+  podAnnotations: {}
+  affinity: {}
+  nodeSelector: {}
+  tolerations: []
+  resources:
+    limits:
+      cpu: 200m
+      memory: 1024Mi
+    requests:
+      memory: 512Mi
+      cpu: 200m
